@@ -1,9 +1,9 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import {
-  House, Newspaper, CircleUser, LogIn, UserPlus, LayoutDashboard, User, LogOut,
+  House, Newspaper, Bell, CircleUser, LogIn, UserPlus, LayoutDashboard, User, LogOut,
   ShieldCheck, ChevronRight, X,
 } from 'lucide-react';
 import Avatar from '@/components/ui/Avatar';
@@ -11,8 +11,13 @@ import { ROLE_NAV } from '@/components/member/MemberShell';
 import { roleLabel } from '@/lib/membership/roles';
 import { MOBILE_TABS, ACCOUNT_ROUTES } from './navConfig';
 import { useMemberSession, useAdminSession, signOutMember } from './memberSession';
+import { useUnreadCount, badgeText } from './notificationStore';
+import NotificationsPanel from './NotificationsPanel';
 
-/* ── Mobile bottom navigation: HOME | FEED | ACCOUNT ─────────────────────────
+/* ── Mobile bottom navigation: HOME | FEED | NOTIFICATIONS | ACCOUNT ─────────
+ *
+ * A floating pill, as on the Facebook app: rounded ends, inset from the edges
+ * of the screen, lifted clear of the iPhone home indicator.
  *
  * Phones only (below md). Tablets and desktops keep the header exactly as it
  * was; the stylesheet hides this bar from 768px up, so it never even flashes
@@ -28,7 +33,7 @@ import { useMemberSession, useAdminSession, signOutMember } from './memberSessio
  *
  * The bar stays put when hiding it would be wrong:
  *   • near the top of the page, and on first load;
- *   • while the Account sheet is open;
+ *   • while the Notifications or Account sheet is open;
  *   • while anything inside the bar has keyboard focus;
  *   • for anyone who has asked their device to reduce motion — a bar sliding
  *     in and out on every scroll is exactly the motion they opted out of.
@@ -48,7 +53,9 @@ const TOP_ZONE = 72;
 /* After scrolling stops, the bar comes back on its own (ms). */
 const IDLE_SHOW = 900;
 
-const ICONS = { home: House, feed: Newspaper, account: CircleUser };
+const ICONS = { home: House, feed: Newspaper, notifications: Bell, account: CircleUser };
+/* The two tabs that open a sheet rather than a page. */
+const SHEETS = { notifications: 'Notifications', account: 'Account' };
 
 const isEditable = (el) => !!el && (
   el.isContentEditable
@@ -59,12 +66,13 @@ const isEditable = (el) => !!el && (
 
 export default function MobileBottomNav() {
   const pathname = usePathname() || '/';
-  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState(null);       // null | 'notifications' | 'account'
   const [mounted, setMounted] = useState(false);
+  const unread = useUnreadCount();
   const barRef = useRef(null);
-  const accountBtnRef = useRef(null);
-  const openRef = useRef(false);
-  openRef.current = open;
+  const tabRefs = useRef({});
+  const openRef = useRef(null);
+  openRef.current = sheet;
 
   useEffect(() => { setMounted(true); }, []);
 
@@ -137,25 +145,27 @@ export default function MobileBottomNav() {
     };
   }, []);
 
-  // The sheet open means the bar is in use: always show it.
+  // A sheet open means the bar is in use: always show it.
   useEffect(() => {
-    if (open && barRef.current) barRef.current.dataset.hidden = 'false';
+    if (sheet && barRef.current) barRef.current.dataset.hidden = 'false';
     const root = document.documentElement;
-    if (open) root.setAttribute('data-account-sheet', 'open');
+    if (sheet) root.setAttribute('data-account-sheet', sheet);
     else root.removeAttribute('data-account-sheet');
     return () => root.removeAttribute('data-account-sheet');
-  }, [open]);
+  }, [sheet]);
 
-  // A different page means a different context: close the sheet.
-  useEffect(() => { setOpen(false); }, [pathname]);
+  // A different page means a different context: close any sheet.
+  useEffect(() => { setSheet(null); }, [pathname]);
 
   const close = useCallback((restoreFocus = true) => {
-    setOpen(false);
-    if (restoreFocus) requestAnimationFrame(() => accountBtnRef.current?.focus());
+    const was = openRef.current;
+    setSheet(null);
+    if (restoreFocus && was) requestAnimationFrame(() => tabRefs.current[was]?.focus());
   }, []);
+  const closeNoFocus = useCallback(() => close(false), [close]);
 
-  const activeKey = open ? 'account'
-    : (MOBILE_TABS.find(t => t.match(pathname))?.key || null);
+  const activeKey = sheet || (MOBILE_TABS.find(t => t.match(pathname))?.key || null);
+  const badge = badgeText(unread);
 
   return (
     <>
@@ -164,25 +174,29 @@ export default function MobileBottomNav() {
           {MOBILE_TABS.map(t => {
             const Icon = ICONS[t.key];
             const active = activeKey === t.key;
+            const isBell = t.key === 'notifications';
             const inner = (
               <>
-                <span className="tnr-bnav-dot" aria-hidden="true" />
-                <Icon className="tnr-bnav-icon" size={22} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+                <span className="tnr-bnav-ico">
+                  <Icon className="tnr-bnav-icon" size={22} strokeWidth={active ? 2.3 : 1.9} aria-hidden="true" />
+                  {isBell && badge && <span className="tnr-badge tnr-bnav-badge" aria-hidden="true">{badge}</span>}
+                </span>
                 <span className="tnr-bnav-label">{t.label}</span>
               </>
             );
+            const label = isBell && unread ? `Notifications, ${unread} unread` : undefined;
             return (
               <li key={t.key} className="tnr-bnav-cell">
                 {t.href ? (
                   <a href={t.href} className="tnr-bnav-item" data-active={active ? 'true' : 'false'}
-                    aria-current={active && !open ? 'page' : undefined}>
+                    aria-current={active && !sheet ? 'page' : undefined}>
                     {inner}
                   </a>
                 ) : (
-                  <button ref={accountBtnRef} type="button" className="tnr-bnav-item"
-                    data-active={active ? 'true' : 'false'}
-                    aria-haspopup="dialog" aria-expanded={open} aria-controls="tnr-account-sheet"
-                    onClick={() => (open ? close(false) : setOpen(true))}>
+                  <button ref={el => { tabRefs.current[t.key] = el; }} type="button" className="tnr-bnav-item"
+                    data-active={active ? 'true' : 'false'} aria-label={label}
+                    aria-haspopup="dialog" aria-expanded={sheet === t.key} aria-controls={`tnr-sheet-${t.key}`}
+                    onClick={() => (sheet === t.key ? close(false) : setSheet(t.key))}>
                     {inner}
                   </button>
                 )}
@@ -193,31 +207,31 @@ export default function MobileBottomNav() {
       </nav>
 
       {mounted && createPortal(
-        <AccountSheet open={open} onClose={close} />, document.body)}
+        <>
+          <Sheet id="tnr-sheet-notifications" title="Notifications" open={sheet === 'notifications'} onClose={close}>
+            <NotificationsPanel open={sheet === 'notifications'} onNavigate={closeNoFocus} />
+          </Sheet>
+          <Sheet id="tnr-sheet-account" title={null} open={sheet === 'account'} onClose={close}>
+            <AccountPanel onClose={close} />
+          </Sheet>
+        </>, document.body)}
     </>
   );
 }
 
-/* ── The Account sheet ──────────────────────────────────────────────────────
+/* ── A bottom sheet ─────────────────────────────────────────────────────────
  *
  * A modal dialog that rises from just above the bar. While it is open the page
  * behind cannot be clicked (the backdrop takes the tap and closes the sheet),
- * Escape closes it, Tab stays inside it, and focus goes back to the Account
- * button afterwards.
+ * Escape closes it, Tab stays inside it, and focus goes back to the tab that
+ * opened it.
  *
  * It is always in the page once mounted, so it can animate both ways; while
  * closed it is `inert` and hidden from screen readers.
- *
- * WHAT IT SHOWS comes from the server, never from the token alone: the member
- * record from /api/member/me, and the admin link only when /api/admin/me
- * accepts this browser's admin session. Only the member's own name and
- * membership number appear — nothing a passer-by looking at an unlocked
- * phone could not already see in the portal.
  */
-function AccountSheet({ open, onClose }) {
-  const me = useMemberSession();
-  const admin = useAdminSession();
+function Sheet({ id, title, open, onClose, children }) {
   const sheetRef = useRef(null);
+  const titleId = `${id}-title`;
 
   useEffect(() => {
     if (!open) return;
@@ -236,79 +250,109 @@ function AccountSheet({ open, onClose }) {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose, me, admin]);
+  }, [open, onClose]);
+
+  return (
+    <div className="tnr-sheet-root" data-open={open ? 'true' : 'false'}
+      inert={!open} aria-hidden={open ? undefined : 'true'}>
+      <div className="tnr-sheet-backdrop" onClick={() => onClose(true)} aria-hidden="true" />
+      <div ref={sheetRef} id={id} className="tnr-sheet"
+        role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        {title ? (
+          <div className="tnr-sheet-head">
+            <h2 id={titleId} className="tnr-sheet-title">{title}</h2>
+            <button type="button" className="tnr-sheet-close" onClick={() => onClose(true)} aria-label="Close">
+              <X size={18} strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+        {/* A panel that writes its own heading uses this id for it. */}
+        <SheetTitleContext.Provider value={titleId}>{children}</SheetTitleContext.Provider>
+      </div>
+    </div>
+  );
+}
+
+const SheetTitleContext = createContext(null);
+
+/* ── The Account panel ──────────────────────────────────────────────────────
+ *
+ * WHAT IT SHOWS comes from the server, never from the token alone: the member
+ * record from /api/member/me, and the admin link only when /api/admin/me
+ * accepts this browser's admin session. Only the member's own name and
+ * membership number appear — nothing a passer-by looking at an unlocked
+ * phone could not already see in the portal.
+ */
+function AccountPanel({ onClose }) {
+  const me = useMemberSession();
+  const admin = useAdminSession();
+  const titleId = useContext(SheetTitleContext);
 
   // Role shortcuts the member portal already offers this member (e.g. "My
   // University" for a University Ambassador). The pages check access again.
   const roleLinks = me ? (ROLE_NAV[me.role] || []).slice(0, 2) : [];
 
   return (
-    <div className="tnr-sheet-root" data-open={open ? 'true' : 'false'}
-      inert={!open} aria-hidden={open ? undefined : 'true'}>
-      <div className="tnr-sheet-backdrop" onClick={() => onClose(true)} aria-hidden="true" />
-      <div ref={sheetRef} id="tnr-account-sheet" className="tnr-sheet"
-        role="dialog" aria-modal="true" aria-labelledby="tnr-account-sheet-title">
-        <div className="tnr-sheet-head">
-          <h2 id="tnr-account-sheet-title" className="tnr-sheet-title">
-            {me ? 'Your account' : 'TNR Membership'}
-          </h2>
-          <button type="button" className="tnr-sheet-close" onClick={() => onClose(true)} aria-label="Close">
-            <X size={18} strokeWidth={2.4} aria-hidden="true" />
-          </button>
+    <>
+      <div className="tnr-sheet-head">
+        <h2 id={titleId} className="tnr-sheet-title">
+          {me ? 'Your account' : 'TNR Membership'}
+        </h2>
+        <button type="button" className="tnr-sheet-close" onClick={() => onClose(true)} aria-label="Close">
+          <X size={18} strokeWidth={2.4} aria-hidden="true" />
+        </button>
+      </div>
+      {me === undefined && (
+        <div className="tnr-sheet-loading" role="status" aria-live="polite">
+          <span className="tnr-sheet-spinner" aria-hidden="true" /> Checking your account…
         </div>
+      )}
 
-        {me === undefined && (
-          <div className="tnr-sheet-loading" role="status" aria-live="polite">
-            <span className="tnr-sheet-spinner" aria-hidden="true" /> Checking your account…
-          </div>
-        )}
+      {me === null && (
+        <div className="tnr-sheet-list">
+          <SheetLink href={ACCOUNT_ROUTES.login} icon={LogIn} title="Login"
+            text="Access your TNR Member Portal" onClose={onClose} />
+          <SheetLink href={ACCOUNT_ROUTES.register} icon={UserPlus} title="Register"
+            text="Become a TNR Member" onClose={onClose} primary />
+        </div>
+      )}
 
-        {me === null && (
-          <div className="tnr-sheet-list">
-            <SheetLink href={ACCOUNT_ROUTES.login} icon={LogIn} title="Login"
-              text="Access your TNR Member Portal" onClose={onClose} />
-            <SheetLink href={ACCOUNT_ROUTES.register} icon={UserPlus} title="Register"
-              text="Become a TNR Member" onClose={onClose} primary />
-          </div>
-        )}
-
-        {me && (
-          <>
-            <div className="tnr-sheet-who">
-              <Avatar src={me.photo_url} gender={me.gender} name={me.full_name || 'Member'}
-                className="w-11 h-11 shrink-0" />
-              <div className="min-w-0">
-                <div className="tnr-sheet-name">{me.full_name || 'TNR Member'}</div>
-                <div className="tnr-sheet-meta">
-                  {[me.membership_id, roleLabel(me.role)].filter(Boolean).join(' · ')}
-                </div>
+      {me && (
+        <>
+          <div className="tnr-sheet-who">
+            <Avatar src={me.photo_url} gender={me.gender} name={me.full_name || 'Member'}
+              className="w-11 h-11 shrink-0" />
+            <div className="min-w-0">
+              <div className="tnr-sheet-name">{me.full_name || 'TNR Member'}</div>
+              <div className="tnr-sheet-meta">
+                {[me.membership_id, roleLabel(me.role)].filter(Boolean).join(' · ')}
               </div>
             </div>
-            <div className="tnr-sheet-list">
-              <SheetLink href={ACCOUNT_ROUTES.portal} icon={LayoutDashboard} title="My Portal"
-                text="Your dashboard and tools" onClose={onClose} primary />
-              {roleLinks.map(([label, href]) => (
-                <SheetLink key={href} href={href} icon={ChevronRight} title={label} onClose={onClose} compact />
-              ))}
-              <SheetLink href={ACCOUNT_ROUTES.profile} icon={User} title="My Profile"
-                text="Details, photo and privacy" onClose={onClose} />
-              <button type="button" className="tnr-sheet-item tnr-sheet-item--danger"
-                onClick={() => signOutMember('/')}>
-                <span className="tnr-sheet-ico"><LogOut size={18} strokeWidth={2.2} aria-hidden="true" /></span>
-                <span className="tnr-sheet-txt"><span className="tnr-sheet-t">Logout</span></span>
-              </button>
-            </div>
-          </>
-        )}
-
-        {admin && (
-          <div className="tnr-sheet-list tnr-sheet-list--admin">
-            <SheetLink href={ACCOUNT_ROUTES.admin} icon={ShieldCheck} title="Admin Panel"
-              text={admin.username ? `Signed in as ${admin.username}` : 'Administration'} onClose={onClose} />
           </div>
-        )}
-      </div>
-    </div>
+          <div className="tnr-sheet-list">
+            <SheetLink href={ACCOUNT_ROUTES.portal} icon={LayoutDashboard} title="My Portal"
+              text="Your dashboard and tools" onClose={onClose} primary />
+            {roleLinks.map(([label, href]) => (
+              <SheetLink key={href} href={href} icon={ChevronRight} title={label} onClose={onClose} compact />
+            ))}
+            <SheetLink href={ACCOUNT_ROUTES.profile} icon={User} title="My Profile"
+              text="Details, photo and privacy" onClose={onClose} />
+            <button type="button" className="tnr-sheet-item tnr-sheet-item--danger"
+              onClick={() => signOutMember('/')}>
+              <span className="tnr-sheet-ico"><LogOut size={18} strokeWidth={2.2} aria-hidden="true" /></span>
+              <span className="tnr-sheet-txt"><span className="tnr-sheet-t">Logout</span></span>
+            </button>
+          </div>
+        </>
+      )}
+
+      {admin && (
+        <div className="tnr-sheet-list tnr-sheet-list--admin">
+          <SheetLink href={ACCOUNT_ROUTES.admin} icon={ShieldCheck} title="Admin Panel"
+            text={admin.username ? `Signed in as ${admin.username}` : 'Administration'} onClose={onClose} />
+        </div>
+      )}
+    </>
   );
 }
 

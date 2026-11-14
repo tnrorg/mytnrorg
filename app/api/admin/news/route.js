@@ -5,6 +5,7 @@ import { logAudit, clientIp } from '@/lib/audit';
 import { purgePublic } from '@/lib/purgePublic';
 import { ok, fail, readJson } from '@/lib/api';
 import { validateNews, makeSlug, CATEGORIES, LIMITS } from '@/lib/news';
+import { announcePublication, withdrawPublication, newsCategory } from '@/lib/publicationEvents';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -136,6 +137,20 @@ export async function POST(req) {
     ip: clientIp(req),
   });
 
+  /* Tell members — only now, after the save has succeeded, and only for a
+     publish. A scheduled post (publish_at in the future) is recorded now and
+     delivered when its time comes. Once per post, ever: re-saving or
+     re-publishing it does not notify again. See lib/publicationEvents.js. */
+  if (publishing && row?.status === 'published' && row.slug) {
+    await announcePublication({
+      kind: 'news', category: newsCategory(row.category), refId: row.id,
+      title: row.title, summary: row.summary,
+      link: `/media/news/${row.slug}`, liveAt: row.publish_at,
+    });
+  } else if (b.action === 'unpublish' && b.id) {
+    await withdrawPublication('news', b.id);
+  }
+
   // The home page holds a cached copy for up to 60 seconds. Drop it now
   // so an admin who saves and switches tab sees their own change.
   purgePublic('/media/news');
@@ -152,6 +167,7 @@ export async function DELETE(req) {
 
   const { error } = await sb.from('news_posts').delete().eq('id', id);
   if (error) return fail('DELETE_FAILED', 500, { message: 'Could not delete that post.' });
+  await withdrawPublication('news', id);
 
   await logAudit({
     action: 'NEWS_DELETED', actor: admin?.username || 'admin',

@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabaseServer';
 import { requireAdmin } from '@/lib/guard';
 import { logAudit, clientIp } from '@/lib/audit';
 import { ok, fail, readJson } from '@/lib/api';
+import { announcePublication } from '@/lib/publicationEvents';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -48,5 +49,14 @@ export async function POST(req) {
 
   if (error) return fail('CREATE_FAILED', 500, { message: error.message });
   await logAudit({ action: 'ANNOUNCEMENT_CREATED', actor: admin.username, details: text, ip: clientIp(req) });
+
+  // A live announcement is news to members. One with a start date in the
+  // future is delivered when it starts.
+  if (data?.active) {
+    await announcePublication({
+      kind: 'announcement', refId: data.id, title: data.text,
+      link: data.href || '/', liveAt: data.starts_at,
+    });
+  }
   return ok({ item: data });
 }

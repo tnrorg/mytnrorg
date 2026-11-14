@@ -275,9 +275,10 @@ export default function SiteNav() {
               the token — not by the token's mere presence.
               tone="dark" so both read against the green rather than vanishing. */}
           <AccountMenu tone="dark" />
-          {/* Below the desktop breakpoint only: the desktop header keeps its
-              account menu exactly as it was. Members only — see the file. */}
-          <NotificationBell className="xl:hidden" />
+          {/* Tablets only (md to xl): phones have the bell in the bottom bar,
+              and the desktop header keeps its account menu exactly as it
+              was. Members only — see the file. */}
+          <NotificationBell className="hidden md:grid xl:hidden" />
           <button type="button" onClick={() => setMobile(m => !m)}
             aria-label="Menu" aria-expanded={mobile}
             className="grid h-10 w-10 place-items-center rounded-full text-white

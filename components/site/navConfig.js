@@ -183,8 +183,9 @@ export const PLANNED_ROUTES = NAV
 
 /* ── Mobile bottom navigation ────────────────────────────────────────────────
  *
- * Exactly three, in this order. Everything else on the site is reached from
- * the hamburger menu, which keeps the full NAV above.
+ * Exactly four, in this order: Home, Feed, Notifications, Account.
+ * Everything else on the site is reached from the hamburger menu, which keeps
+ * the full NAV above.
  *
  * `match` decides which tab is lit for the page being viewed. Feed owns the
  * feed itself and every article it links into, so reading a news story or an
@@ -195,6 +196,9 @@ export const MOBILE_TABS = [
   { key: 'home', label: 'Home', href: '/', match: (p) => p === '/' },
   { key: 'feed', label: 'Feed', href: '/feed',
     match: (p) => p === '/feed' || p.startsWith('/feed/') || p.startsWith('/media/') },
+  /* Not a page either: opens the notifications panel. Directly after Feed. */
+  { key: 'notifications', label: 'Notifications',
+    match: (p) => p === '/member/notifications' },
   { key: 'account', label: 'Account',
     match: (p) => ['/member/login', '/member/set-password', '/membership/apply', '/membership/status']
       .some(r => p === r || p.startsWith(r + '/')) },

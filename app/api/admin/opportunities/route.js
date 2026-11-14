@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/guard';
 import { uploadDataUrl } from '@/lib/storage';
 import { logAudit, clientIp } from '@/lib/audit';
 import { purgePublic } from '@/lib/purgePublic';
+import { announcePublication, withdrawPublication, opportunityCategory } from '@/lib/publicationEvents';
 import { ok, fail, readJson } from '@/lib/api';
 import {
   CATEGORIES, ADMIN_STATUSES, APPLICATION_TYPES, publicStatus,
@@ -144,6 +145,19 @@ export async function POST(req) {
     details: `${category}: ${title}`.slice(0, 200), ip: clientIp(req),
   });
 
+  /* Tell members, after the save has succeeded and only for a publish.
+     Members are sent to the full details in their portal; the public link is
+     the opportunities page, which shows visitors what they may see. */
+  if (b.action === 'publish' && row?.status === 'published') {
+    await announcePublication({
+      kind: 'opportunity', category: opportunityCategory(row.category), refId: row.id,
+      title: row.title, summary: row.short_description,
+      link: '/opportunities', memberLink: `/member/opportunities?id=${encodeURIComponent(row.id)}`,
+    });
+  } else if (row?.id && (b.action === 'unpublish' || b.action === 'archive')) {
+    await withdrawPublication('opportunity', row.id);
+  }
+
   // See the note in lib/purgePublic.js.
   purgePublic('/opportunities');
   return ok({ opportunity: { ...row, state: publicStatus(row) } });
@@ -171,6 +185,7 @@ export async function DELETE(req) {
 
   const { error } = await sb.from('opportunities').delete().eq('id', id);
   if (error) return fail('DELETE_FAILED', 500, { message: 'Could not delete.' });
+  await withdrawPublication('opportunity', id);
 
   await logAudit({
     action: 'OPPORTUNITY_DELETED', actor: admin?.username || 'admin',

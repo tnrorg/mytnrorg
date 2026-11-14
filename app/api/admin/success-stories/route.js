@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/guard';
 import { logAudit, clientIp } from '@/lib/audit';
 import { ok, fail, readJson } from '@/lib/api';
 import { STATUS_KEYS } from '@/lib/successStories';
+import { announcePublication, withdrawPublication } from '@/lib/publicationEvents';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -149,6 +150,18 @@ export async function POST(req) {
     .update(patch).eq('id', b.id).select('*').maybeSingle();
 
   if (error) return fail('SAVE_FAILED', 500, { message: 'Could not save.', detail: error.message });
+
+  /* Tell the other members once the story is live; its own author is left
+     out. Taking it down (unpublish, send back, reject) hides the notice. */
+  if (action === 'publish' && data?.status === 'published') {
+    await announcePublication({
+      kind: 'success_story', refId: before.id,
+      title: before.title, summary: before.description,
+      link: '/media/success-stories', excludeMemberId: before.member_id,
+    });
+  } else if (['unpublish', 'send_back', 'reject'].includes(action)) {
+    await withdrawPublication('success_story', before.id);
+  }
 
   await logAudit({
     action: `SUCCESS_STORY_${action.toUpperCase()}`,

@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabaseServer';
 import { requireAdmin } from '@/lib/guard';
 import { logAudit, clientIp } from '@/lib/audit';
 import { ok, fail, readJson } from '@/lib/api';
+import { announcePublication, withdrawPublication } from '@/lib/publicationEvents';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +40,19 @@ export async function PATCH(req, props) {
   if (error) return fail('UPDATE_FAILED', 500, { message: error.message });
 
   await logAudit({ action: 'ANNOUNCEMENT_UPDATED', actor: admin.username, details: params.id, ip: clientIp(req) });
+
+  // Switched on: announce it (once — an announcement already sent is not sent
+  // again). Switched off: hide its notification.
+  if ('active' in b && data) {
+    if (data.active) {
+      await announcePublication({
+        kind: 'announcement', refId: data.id, title: data.text,
+        link: data.href || '/', liveAt: data.starts_at,
+      });
+    } else {
+      await withdrawPublication('announcement', data.id);
+    }
+  }
   return ok({ item: data });
 }
 
@@ -47,6 +61,7 @@ export async function DELETE(req, props) {
   const { admin, res } = await requireAdmin(req);if (res) return res;
   const { error } = await supabaseAdmin().from('announcements').delete().eq('id', params.id);
   if (error) return fail('DELETE_FAILED', 500, { message: error.message });
+  await withdrawPublication('announcement', params.id);
   await logAudit({ action: 'ANNOUNCEMENT_DELETED', actor: admin.username, details: params.id, ip: clientIp(req) });
   return ok({ deleted: true });
 }

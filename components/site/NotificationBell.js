@@ -1,62 +1,32 @@
 'use client';
-import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { useMemberSession } from './memberSession';
+import { useUnreadCount, badgeText } from './notificationStore';
 import { ACCOUNT_ROUTES } from './navConfig';
 
-/* The member's notifications, from the public header.
+/* The member's notifications, from the header — on tablets.
  *
- * NOT A SECOND NOTIFICATION SYSTEM. The count comes from the same endpoint the
- * member portal's sidebar badge uses, and the bell opens the portal's own
- * Notifications page — where reading them marks them read. Nothing here
- * stores, marks or deletes anything.
+ * Phones have the Notifications tab in the bottom bar instead, so this is
+ * hidden below md (two bells on one small screen is one too many), and the
+ * desktop header keeps its account menu exactly as it was (hidden from xl).
  *
- * Signed-in members only. A visitor has no notifications to read, and a bell
- * that only ever leads to a login page would be a control that lies about
- * what it does. Until the session is known nothing is drawn; the bell then
- * appears beside the search icon. That one-icon shift is the cost of not
- * guessing who is signed in.
+ * NOT A SECOND NOTIFICATION SYSTEM. The count is the shared one from
+ * notificationStore.js — the same number the bottom bar shows — and the bell
+ * opens the member portal's own Notifications page.
  *
- * The number shown is the real unread count from the server, or no badge at
- * all — never a placeholder.
+ * Signed-in members only. A visitor has no notifications of their own.
  */
 export default function NotificationBell({ className = '' }) {
-  const me = useMemberSession();
-  const [unread, setUnread] = useState(0);
-
-  useEffect(() => {
-    if (!me) return;
-    let live = true;
-    const load = () => {
-      let token = null;
-      try { token = localStorage.getItem('tnr_member_token'); } catch { /* storage blocked */ }
-      if (!token) return;
-      fetch('/api/member/notifications', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' })
-        .then(r => (r.ok ? r.json() : null))
-        .then(j => { if (live && j?.ok) setUnread(Number(j.unread) || 0); })
-        .catch(() => { /* leave the badge as it was */ });
-    };
-    load();
-    // The portal's Notifications page fires this after marking things read.
-    window.addEventListener('tnr-notifications-read', load);
-    return () => { live = false; window.removeEventListener('tnr-notifications-read', load); };
-  }, [me]);
-
-  if (!me) return null;
+  const unread = useUnreadCount();
+  if (unread === null) return null;
   const label = unread ? `Notifications, ${unread} unread` : 'Notifications';
 
   return (
     <a href={ACCOUNT_ROUTES.notifications} aria-label={label} title="Notifications"
-      className={`relative grid h-10 w-10 place-items-center rounded-full text-white/80
+      className={`relative h-10 w-10 place-items-center rounded-full text-white/80
         transition-colors duration-micro hover:bg-white/10 hover:text-white ${className}`}>
       <Bell size={18} strokeWidth={2} aria-hidden="true" />
       {unread > 0 && (
-        <span aria-hidden="true"
-          className="absolute right-1 top-1 min-w-[17px] h-[17px] rounded-full px-1 text-[10px] font-extrabold
-            leading-[17px] text-center text-[#0A3D2C]"
-          style={{ background: '#E6C36A', boxShadow: '0 0 0 2px #0A3D2C' }}>
-          {unread > 99 ? '99+' : unread}
-        </span>
+        <span aria-hidden="true" className="tnr-badge absolute right-0.5 top-0.5">{badgeText(unread)}</span>
       )}
     </a>
   );

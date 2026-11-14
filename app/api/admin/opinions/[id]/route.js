@@ -3,6 +3,7 @@ import { requireAdmin, isSuperAdmin } from '@/lib/guard';
 import { ok, fail, readJson } from '@/lib/api';
 import { logAudit, clientIp } from '@/lib/audit';
 import { makeSlug } from '@/lib/opinions';
+import { announcePublication, withdrawPublication } from '@/lib/publicationEvents';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,6 +81,21 @@ export async function PATCH(req, props) {
   const { error } = await sb.from('opinions').update(patch).eq('id', params.id);
   if (error) return fail('UPDATE_FAILED', 500, { message: 'Could not update.', detail: error.message });
 
+  /* Tell every other member, after the approval has been saved. The author
+     is left out — they get their own "your opinion has been published"
+     below. Re-approving an edit does not announce it again. Taking a live
+     piece down hides its notification. */
+  if (action === 'publish') {
+    await announcePublication({
+      kind: 'opinion', refId: o.id,
+      title: patch.published_title, summary: patch.published_summary,
+      link: `/media/opinions/${patch.slug || o.slug}`,
+      excludeMemberId: o.member_id,
+    });
+  } else {
+    await withdrawPublication('opinion', o.id);
+  }
+
   await logAudit({
     action: `OPINION_${action.toUpperCase()}`,
     actor: admin.username,
@@ -130,6 +146,7 @@ export async function DELETE(req, props) {
 
   const { error } = await sb.from('opinions').delete().eq('id', params.id);
   if (error) return fail('DELETE_FAILED', 500, { message: 'Could not delete.' });
+  await withdrawPublication('opinion', params.id);
 
   await logAudit({
     action: 'OPINION_DELETED', actor: admin.username, ip: clientIp(req),
