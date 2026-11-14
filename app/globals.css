@@ -825,3 +825,191 @@ html {
   color: #6B7280;
   opacity: 1;                          /* Firefox dims placeholders by default */
 }
+
+/* ── Mobile bottom navigation (components/site/MobileBottomNav.js) ──────────
+ *
+ * Phones only. From md (768px) up the bar is display:none, so tablets and
+ * desktops render exactly what they did before.
+ *
+ * LAYERS, lowest to highest — one list, so nothing has to guess:
+ *     50  sticky top header (SiteNav)
+ *     54  Account sheet and its backdrop — under the bar, so the Account tab
+ *         can close it again (the sheet sits above the bar, not over it)
+ *     55  bottom bar
+ *     59  back-to-top button
+ *   60/61 Ask TNR AI button / its chat panel, and the full-screen mobile menu
+ *   1000  search overlay
+ */
+:root { --tnr-bnav-h: 64px; }
+
+.tnr-bnav { display: none; }
+
+@media (max-width: 767px) {
+  /* The space the bar takes, including the home-indicator strip on iPhones.
+     Set only on pages that actually have the bar (:has), so the member
+     portal and the admin panel — which do not — get no stray padding. */
+  :root:has(.tnr-bnav) {
+    --tnr-bnav-space: calc(var(--tnr-bnav-h) + env(safe-area-inset-bottom, 0px));
+  }
+  /* The last thing on the page can always be scrolled clear of the bar.
+     A spacer after everything else, NOT padding on <body>: body is held to
+     the height of the screen here and the page overflows it, so bottom
+     padding on body lands at the foot of the first screen and does nothing.
+     Measured on the live home page: with padding, the footer's last line
+     stayed under the bar; with this, it scrolls clear. */
+  body:has(.tnr-bnav)::after {
+    content: '';
+    display: block;
+    height: var(--tnr-bnav-space);
+  }
+
+  .tnr-bnav {
+    display: block;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 55;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: linear-gradient(180deg, #0E5138, #0A3D2C);
+    border-top: 1px solid rgba(200, 154, 43, 0.28);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -10px 30px -12px rgba(4, 26, 19, 0.55);
+    transform: translateY(0);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: var(--font-mulish), Mulish, system-ui, sans-serif;
+  }
+  .tnr-bnav[data-hidden='true'] { transform: translateY(calc(100% + 6px)); }
+}
+
+.tnr-bnav-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: var(--tnr-bnav-h);
+  margin: 0; padding: 0 8px;
+  list-style: none;
+}
+.tnr-bnav-cell { display: flex; min-width: 0; }
+.tnr-bnav-item {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px;
+  color: rgba(255, 255, 255, 0.72);
+  background: none; border: 0; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.22s ease;
+}
+.tnr-bnav-icon { transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+.tnr-bnav-label { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; line-height: 1; }
+/* The active marker: a short gold bar along the top edge of the bar. */
+.tnr-bnav-dot {
+  position: absolute; top: 0; left: 50%;
+  width: 26px; height: 3px; margin-left: -13px;
+  border-radius: 0 0 3px 3px;
+  background: #E6C36A;
+  transform: scaleX(0);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tnr-bnav-item[data-active='true'] { color: #E6C36A; }
+.tnr-bnav-item[data-active='true'] .tnr-bnav-icon { transform: scale(1.08); }
+.tnr-bnav-item[data-active='true'] .tnr-bnav-dot { transform: scaleX(1); }
+.tnr-bnav-item:active .tnr-bnav-icon { transform: scale(0.92); }
+.tnr-bnav-item:focus-visible { outline: 2px solid #E6C36A; outline-offset: -4px; border-radius: 12px; }
+
+/* ── The Account sheet ── */
+.tnr-sheet-root { position: fixed; inset: 0; z-index: 54; pointer-events: none; }
+.tnr-sheet-root[data-open='true'] { pointer-events: auto; }
+.tnr-sheet-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(5, 42, 30, 0.42);
+  opacity: 0;
+  transition: opacity 0.24s ease-out;
+}
+.tnr-sheet-root[data-open='true'] .tnr-sheet-backdrop { opacity: 1; }
+.tnr-sheet {
+  position: absolute;
+  left: 10px; right: 10px;
+  bottom: calc(var(--tnr-bnav-space, 64px) + 10px);
+  max-height: calc(100dvh - var(--tnr-bnav-space, 64px) - 90px);
+  overflow-y: auto;
+  padding: 14px 14px 12px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 24px 60px -18px rgba(4, 26, 19, 0.55), 0 0 0 1px rgba(200, 154, 43, 0.22);
+  font-family: var(--font-mulish), Mulish, system-ui, sans-serif;
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.22s ease-out, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tnr-sheet-root[data-open='true'] .tnr-sheet { opacity: 1; transform: translateY(0); }
+/* Nothing else floats over an open sheet. */
+:root[data-account-sheet] .tnr-ai-fab,
+:root[data-account-sheet] .tnr-ai-panel,
+:root[data-account-sheet] .tnr-back-to-top { visibility: hidden; }
+
+.tnr-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; }
+.tnr-sheet-title { font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #176B49; }
+.tnr-sheet-close {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px;
+  color: #647169; background: #F3F5F4;
+}
+.tnr-sheet-loading { display: flex; align-items: center; gap: 10px; padding: 18px 6px; font-size: 13px; color: #647169; }
+.tnr-sheet-spinner {
+  width: 16px; height: 16px; border-radius: 999px;
+  border: 2px solid #E3E8E5; border-top-color: #176B49;
+  animation: tnr-spin 0.8s linear infinite;
+}
+@keyframes tnr-spin { to { transform: rotate(360deg); } }
+.tnr-sheet-who { display: flex; align-items: center; gap: 12px; padding: 4px 6px 12px; }
+.tnr-sheet-name { font-size: 15px; font-weight: 800; color: #0A3D2C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tnr-sheet-meta { font-size: 11.5px; color: #647169; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tnr-sheet-list { display: grid; gap: 8px; }
+.tnr-sheet-list--admin { margin-top: 10px; padding-top: 10px; border-top: 1px solid #EEF1EF; }
+.tnr-sheet-item {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 56px; padding: 10px 12px;
+  border-radius: 16px;
+  text-align: left;
+  color: #0A3D2C;
+  background: #F6F8F7;
+  border: 1px solid #EBEFED;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.tnr-sheet-item:active { transform: scale(0.985); }
+.tnr-sheet-item:focus-visible { outline: 2px solid #C89A2B; outline-offset: 2px; }
+.tnr-sheet-item--primary { background: linear-gradient(135deg, #176B49, #0A3D2C); border-color: rgba(200, 154, 43, 0.45); color: #fff; }
+.tnr-sheet-item--compact { min-height: 44px; padding: 8px 12px; background: #fff; }
+.tnr-sheet-item--danger { color: #B42318; background: #FFF5F4; border-color: #FBE1DE; }
+.tnr-sheet-ico {
+  display: grid; place-items: center; flex: none;
+  width: 38px; height: 38px; border-radius: 12px;
+  background: rgba(23, 107, 73, 0.10); color: #176B49;
+}
+.tnr-sheet-item--primary .tnr-sheet-ico { background: rgba(255, 255, 255, 0.14); color: #F4DC9A; }
+.tnr-sheet-item--compact .tnr-sheet-ico { width: 30px; height: 30px; border-radius: 10px; }
+.tnr-sheet-item--danger .tnr-sheet-ico { background: rgba(180, 35, 24, 0.08); color: #B42318; }
+.tnr-sheet-txt { display: flex; flex-direction: column; min-width: 0; }
+.tnr-sheet-t { font-size: 14.5px; font-weight: 800; line-height: 1.2; }
+.tnr-sheet-d { margin-top: 2px; font-size: 12px; font-weight: 500; line-height: 1.3; opacity: 0.75; }
+
+/* ── Floating buttons clear the bar ──
+   The Ask TNR AI button, its chat panel and back-to-top all sit at the bottom
+   of the screen. On a phone with the bar they move up by the bar's height. */
+@media (max-width: 767px) {
+  :root:has(.tnr-bnav) .tnr-ai-fab { bottom: calc(1rem + var(--tnr-bnav-space)); }
+  :root:has(.tnr-bnav) .tnr-ai-panel {
+    bottom: calc(6rem + var(--tnr-bnav-space));
+    max-height: calc(100dvh - 7.5rem - var(--tnr-bnav-space));
+  }
+}
+
+/* ── Mobile menu: a subtle way in ── */
+@keyframes tnr-drawer-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes tnr-drawer-sub { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.tnr-drawer { animation: tnr-drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.tnr-drawer-sub { animation: tnr-drawer-sub 0.18s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tnr-bnav, .tnr-bnav-icon, .tnr-bnav-dot, .tnr-sheet, .tnr-sheet-backdrop { transition: none !important; }
+  .tnr-drawer, .tnr-drawer-sub { animation: none !important; }
+}

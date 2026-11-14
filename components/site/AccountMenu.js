@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { useMemberSession, signOutMember } from './memberSession';
 import { ChevronDown, LayoutDashboard, User, PenLine, LogOut } from 'lucide-react';
 import Avatar from '@/components/ui/Avatar';
 
@@ -29,32 +30,11 @@ const G = '#063D2B';
  * accident is exactly the kind of regression a shared restyle causes. */
 export default function AccountMenu({ variant = 'desktop', tone = 'light', onNavigate }) {
   const dark = tone === 'dark';
-  const [me, setMe] = useState(undefined);   // undefined = unknown, null = signed out
+  /* Shared with the mobile Account sheet and the notification bell — one
+     request to the server for all three. See memberSession.js. */
+  const me = useMemberSession();   // undefined = unknown, null = signed out
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-
-  useEffect(() => {
-    let off = false;
-    let token = null;
-    try { token = localStorage.getItem('tnr_member_token'); } catch { /* storage blocked */ }
-    if (!token) { setMe(null); return; }
-
-    fetch('/api/member/me', {
-      headers: { Authorization: `Bearer ${token}` }, cache: 'no-store',
-    })
-      .then(r => r.json())
-      .then(j => {
-        if (off) return;
-        if (j?.ok && j.member) { setMe(j.member); return; }
-        // Expired, revoked, or the account was suspended. Clear it, so the
-        // next page load does not repeat this request for a dead token.
-        try { localStorage.removeItem('tnr_member_token'); } catch { /* ignore */ }
-        setMe(null);
-      })
-      .catch(() => { if (!off) setMe(null); });   // offline: treat as signed out
-
-    return () => { off = true; };
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -68,12 +48,7 @@ export default function AccountMenu({ variant = 'desktop', tone = 'light', onNav
     };
   }, [open]);
 
-  function signOut() {
-    try { localStorage.removeItem('tnr_member_token'); } catch { /* ignore */ }
-    // Full reload rather than a router push: every component holding member
-    // state — the like buttons among them — needs to forget who this was.
-    window.location.href = '/';
-  }
+  const signOut = () => signOutMember('/');
 
   const firstName = (me?.first_name || me?.full_name || 'Member').split(' ')[0];
 

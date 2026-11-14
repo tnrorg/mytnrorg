@@ -180,3 +180,32 @@ export const PLANNED_ROUTES = NAV
   .concat(FOOTER_LINKS)
   .filter(i => i.soon)
   .map(i => i.href);
+
+/* ── Mobile bottom navigation ────────────────────────────────────────────────
+ *
+ * Exactly three, in this order. Everything else on the site is reached from
+ * the hamburger menu, which keeps the full NAV above.
+ *
+ * `match` decides which tab is lit for the page being viewed. Feed owns the
+ * feed itself and every article it links into, so reading a news story or an
+ * opinion still shows the reader where they are. Account is not a page: it
+ * lights while its sheet is open, and on the pages a visitor reaches from it.
+ */
+export const MOBILE_TABS = [
+  { key: 'home', label: 'Home', href: '/', match: (p) => p === '/' },
+  { key: 'feed', label: 'Feed', href: '/feed',
+    match: (p) => p === '/feed' || p.startsWith('/feed/') || p.startsWith('/media/') },
+  { key: 'account', label: 'Account',
+    match: (p) => ['/member/login', '/member/set-password', '/membership/apply', '/membership/status']
+      .some(r => p === r || p.startsWith(r + '/')) },
+];
+
+/* Where the Account sheet sends people. Existing routes only. */
+export const ACCOUNT_ROUTES = {
+  login: '/member/login',
+  register: '/membership/apply',
+  portal: '/member/dashboard',
+  profile: '/member/profile',
+  notifications: '/member/notifications',
+  admin: '/admin',
+};

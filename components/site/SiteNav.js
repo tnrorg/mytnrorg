@@ -5,6 +5,8 @@ import { motion, useScroll, useSpring } from 'framer-motion';
 import { NAV } from './navConfig';
 import AccountMenu from './AccountMenu';
 import SearchOverlay from '@/components/search/SearchOverlay';
+import NotificationBell from './NotificationBell';
+import MobileBottomNav from './MobileBottomNav';
 
 /* ── TNR header ───────────────────────────────────────────────────────────────
  *
@@ -273,6 +275,9 @@ export default function SiteNav() {
               the token — not by the token's mere presence.
               tone="dark" so both read against the green rather than vanishing. */}
           <AccountMenu tone="dark" />
+          {/* Below the desktop breakpoint only: the desktop header keeps its
+              account menu exactly as it was. Members only — see the file. */}
+          <NotificationBell className="xl:hidden" />
           <button type="button" onClick={() => setMobile(m => !m)}
             aria-label="Menu" aria-expanded={mobile}
             className="grid h-10 w-10 place-items-center rounded-full text-white
@@ -308,7 +313,7 @@ export default function SiteNav() {
         the capsule has now changed. Owning the full screen removes the magic
         number for good. */}
     {mobile && (
-      <div className="fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-white xl:hidden"
+      <div className="tnr-drawer fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-white xl:hidden"
         style={mont}>
         <div className="sticky top-0 flex items-center gap-2 px-4 py-3"
           style={{ background: 'linear-gradient(100deg,#0A3D2C,#0E5138 55%,#0A3D2C)' }}>
@@ -340,7 +345,7 @@ export default function SiteNav() {
                       strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </button>
                 {acc === n.label && (
-                  <div className="bg-gray-50/60 pb-2">
+                  <div className="tnr-drawer-sub bg-gray-50/60 pb-2">
                     {n.href && <a href={n.href} onClick={() => setMobile(false)}
                       className="block px-7 py-2 text-sm font-semibold text-[#0B6B4F]">Open {n.label} →</a>}
                     {n.items.map(item => (
@@ -367,6 +372,10 @@ export default function SiteNav() {
         </div>
       </div>
     )}
+
+    {/* Phones only: HOME | FEED | ACCOUNT. Hidden by the stylesheet from md up,
+        so tablets and desktops are untouched. */}
+    <MobileBottomNav />
     </>
   );
 }

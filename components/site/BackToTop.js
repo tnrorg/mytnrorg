@@ -60,12 +60,14 @@ export default function BackToTop() {
       // land on a button they cannot see.
       tabIndex={shown ? 0 : -1}
       aria-hidden={!shown}
-      className={`fixed right-4 sm:right-6 z-[59] grid place-items-center h-12 w-12 rounded-full
+      className={`tnr-back-to-top fixed right-4 sm:right-6 z-[59] grid place-items-center h-12 w-12 rounded-full
         shadow-tnr-raise transition-all duration-300
         ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'}
         hover:-translate-y-0.5 active:scale-95`}
       style={{
-        bottom: raised ? 84 : 20,
+        /* Plus the mobile bottom bar's height on pages that have one; the
+           variable is 0 everywhere else (see globals.css). */
+        bottom: `calc(${raised ? 84 : 20}px + var(--tnr-bnav-space, 0px))`,
         background: `linear-gradient(150deg,${COLORS.green800},${COLORS.green950})`,
         border: `1px solid ${COLORS.gold500}`,
       }}>

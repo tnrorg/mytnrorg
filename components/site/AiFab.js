@@ -62,7 +62,9 @@ export default function AiFab() {
     <>
       {/* ── Panel ── */}
       {open && (
-        <div className="fixed inset-x-3 bottom-24 sm:inset-x-auto sm:right-6 sm:w-[380px] z-[61]
+        /* tnr-ai-panel / tnr-ai-fab: on a phone with the bottom navigation
+           bar, globals.css lifts both clear of it. */
+        <div className="tnr-ai-panel fixed inset-x-3 bottom-24 sm:inset-x-auto sm:right-6 sm:w-[380px] z-[61]
           rounded-2xl bg-white shadow-2xl border border-gray-100 flex flex-col overflow-hidden"
           style={{ ...mont, maxHeight: 'min(70vh, 560px)' }}
           role="dialog" aria-label="Ask TNR AI">
@@ -138,7 +140,7 @@ export default function AiFab() {
       {/* ── Button ── */}
       {/* id is how BackToTop knows to sit above this instead of on top of it. */}
       <div id="tnr-ai-fab"
-        className="fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-[60] flex items-center gap-2 flex-row-reverse">
+        className="tnr-ai-fab fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-[60] flex items-center gap-2 flex-row-reverse">
         <button onClick={() => setOpen(o => !o)} aria-label="Ask TNR AI" aria-expanded={open}
           className="relative grid place-items-center w-14 h-14 rounded-full shadow-2xl transition-transform hover:scale-105 active:scale-95"
           style={{ background: `linear-gradient(145deg,${GREEN},${DEEP})`, border: `2px solid ${GOLD}` }}>
