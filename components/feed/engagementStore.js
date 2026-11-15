@@ -37,6 +37,17 @@ let started = false;
 const emit = () => { version += 1; listeners.forEach(l => l()); };
 const token = () => { try { return localStorage.getItem('tnr_member_token'); } catch { return null; } };
 
+/* The random key a visitor's browser keeps, so their likes can be recognised
+   as theirs (the same key opinion likes already use). Created on first need,
+   never sent anywhere but TNR, and only ever stored by the server as a hash. */
+export function browserKey() {
+  try {
+    let k = localStorage.getItem('tnr_like_key');
+    if (!k) { k = crypto.randomUUID(); localStorage.setItem('tnr_like_key', k); }
+    return k;
+  } catch { return ''; }
+}
+
 async function fetchKeys(keys) {
   if (!keys.length) return;
   const t = token();
@@ -44,14 +55,15 @@ async function fetchKeys(keys) {
     const chunk = keys.slice(i, i + 60);
     try {
       const r = await fetch(`/api/public/engagement?items=${encodeURIComponent(chunk.join(','))}`, {
-        cache: 'no-store', headers: t ? { Authorization: `Bearer ${t}` } : {},
+        cache: 'no-store',
+        headers: t ? { Authorization: `Bearer ${t}` } : { 'X-TNR-Like-Key': browserKey() },
       });
       const j = r.ok ? await r.json() : null;
       if (!j?.ok) continue;
       for (const k of chunk) {
         if (j.counts?.[k]) counts.set(k, j.counts[k]);
         else if (!counts.has(k)) counts.set(k, { likes: 0, comments: 0, shares: 0 });
-        if (t) { if ((j.liked || []).includes(k)) liked.add(k); else liked.delete(k); }
+        if ((j.liked || []).includes(k)) liked.add(k); else liked.delete(k);
       }
     } catch { /* keep what we had */ }
   }

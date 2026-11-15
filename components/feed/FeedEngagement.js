@@ -7,7 +7,7 @@ import {
 import Avatar from '@/components/ui/Avatar';
 import { useMemberSession } from '@/components/site/memberSession';
 import { commentParagraphs, validateComment, withinEditWindow, timeAgo, COMMENT_MAX } from '@/lib/opinionComments';
-import { useEngagement, update, read } from './engagementStore';
+import { useEngagement, update, read, browserKey } from './engagementStore';
 
 /* ── Like · Comment · Share, under every post in the feed ─────────────────────
  *
@@ -18,11 +18,13 @@ import { useEngagement, update, read } from './engagementStore';
  *                  /comments), so a like or comment made in the feed is the
  *                  same row the article page shows, and vice versa.
  *   news, stories, opportunities
- *                → /api/member/engagement/like and /api/public/engagement/comments
+ *                → /api/public/engagement/like and /api/public/engagement/comments
  *
  * WHO CAN DO WHAT
- *   Anyone        sees the counts and reads the comments, and can share.
- *   Members       like, comment, reply, edit their own comment (briefly),
+ *   Anyone        sees the counts, likes, reads the comments, and shares. A
+ *                 visitor's like is recorded against a random key their
+ *                 browser keeps (hashed on the server), as opinion likes are.
+ *   Members       comment, reply, edit their own comment (briefly),
  *                 delete their own comment, and report anyone else's.
  *   Opinion writer can also remove comments on their own piece (as before).
  *   Moderators    hide comments from the admin panel — not from here.
@@ -50,7 +52,7 @@ function backendFor(ref) {
     const slug = encodeURIComponent(ref.slug);
     return {
       source: 'opinion',
-      like: (liked) => call('/api/public/opinions/like', 'POST', { slug: ref.slug, liked }),
+      like: (liked) => call('/api/public/opinions/like', 'POST', { slug: ref.slug, liked, key: browserKey() }),
       list: () => call(`/api/public/opinions/comments?slug=${slug}`),
       post: (body, parent_id) => call('/api/public/opinions/comments', 'POST', { slug: ref.slug, body, parent_id }),
       edit: (id, body) => call('/api/public/opinions/comments', 'PATCH', { id, body }),
@@ -60,7 +62,7 @@ function backendFor(ref) {
   const q = `type=${ref.type}&id=${encodeURIComponent(ref.id)}`;
   return {
     source: 'feed',
-    like: (liked) => call('/api/member/engagement/like', 'POST', { type: ref.type, id: ref.id, liked }),
+    like: (liked) => call('/api/public/engagement/like', 'POST', { type: ref.type, id: ref.id, liked, key: browserKey() }),
     list: () => call(`/api/public/engagement/comments?${q}`),
     post: (body, parent_id) => call('/api/public/engagement/comments', 'POST', { type: ref.type, id: ref.id, body, parent_id }),
     edit: (id, body) => call('/api/public/engagement/comments', 'PATCH', { id, body }),
@@ -89,7 +91,6 @@ export default function FeedEngagement({ item }) {
   const c = counts || { likes: 0, comments: 0, shares: 0 };
 
   const toggleLike = async () => {
-    if (!me) { setNotice('login-like'); return; }
     if (busy.current) return;
     busy.current = true;
     const before = read(key);
@@ -106,7 +107,7 @@ export default function FeedEngagement({ item }) {
     } else {
       // … and goes back exactly as it was if the server says no.
       update(key, { liked: before.liked, counts: { likes: base.likes } });
-      setNotice(r?.error === 'UNAUTHORIZED' || r?.error === 'SIGN_IN_REQUIRED' ? 'login-like' : (r?.message || 'Could not update your like.'));
+      setNotice(r?.message || 'Could not update your like.');
     }
   };
 
@@ -150,9 +151,7 @@ export default function FeedEngagement({ item }) {
 
       {notice && (
         <p className="tnr-fe-notice" role="status">
-          {notice === 'login-like'
-            ? <>Please <a href={loginHref()}>log in</a> to like posts. Not a member yet? <a href="/membership/apply">Register</a>.</>
-            : notice}
+          {notice}
           <button type="button" aria-label="Dismiss" onClick={() => setNotice('')}><X size={14} aria-hidden="true" /></button>
         </p>
       )}
@@ -385,14 +384,6 @@ function Composer({ me, backend, parentId, placeholder, onPosted, onCancel, auto
 }
 
 /* ── Share ────────────────────────────────────────────────────────────────── */
-
-const browserKey = () => {
-  try {
-    let k = localStorage.getItem('tnr_like_key');
-    if (!k) { k = crypto.randomUUID(); localStorage.setItem('tnr_like_key', k); }
-    return k;
-  } catch { return ''; }
-};
 
 function ShareButton({ item, refKey }) {
   const [open, setOpen] = useState(false);

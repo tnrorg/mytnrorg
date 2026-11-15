@@ -17,8 +17,9 @@
 -- posts), success stories and opportunities (scholarships among them) — gets
 -- the same two things, in two new tables keyed by (content_type, content_id):
 --
---   feed_reactions   one like per member per item (a UNIQUE constraint, so a
---                    double tap or a retried request can never count twice)
+--   feed_reactions   one like per person per item — members by id, visitors by
+--                    a hashed browser key (UNIQUE either way, so a double tap
+--                    or a retried request can never count twice)
 --   feed_comments    comments, with one level of replies, owner edits and
 --                    soft deletes — the same rules as opinion comments
 --
@@ -53,16 +54,41 @@
 begin;
 
 -- ── Likes ───────────────────────────────────────────────────────────────────
+-- ANYONE MAY LIKE, signed in or not — the same rule opinion likes follow.
+--   A member is recorded by id.
+--   A visitor is recorded by a keyed hash of a random key their browser keeps
+--   (never the raw key), so their likes count but can never be named.
+-- One like each either way: two partial unique indexes, one per identity,
+-- because NULL never equals NULL in a plain unique constraint.
 create table if not exists feed_reactions (
   id           uuid primary key default gen_random_uuid(),
   content_type text not null check (content_type in ('news', 'story', 'opportunity')),
   content_id   uuid not null,
-  member_id    uuid not null references membership_members(id) on delete cascade,
-  created_at   timestamptz not null default now(),
-  unique (content_type, content_id, member_id)
+  member_id    uuid references membership_members(id) on delete cascade,
+  anon_key     text,
+  ip_hash      text,                         -- hashed; only to slow down bulk liking
+  created_at   timestamptz not null default now()
 );
+-- Upgrading a database where the first version of this file was already run:
+-- that version allowed members only.
+alter table feed_reactions alter column member_id drop not null;
+alter table feed_reactions add column if not exists anon_key text;
+alter table feed_reactions add column if not exists ip_hash text;
+alter table feed_reactions drop constraint if exists feed_reactions_content_type_content_id_member_id_key;
+alter table feed_reactions drop constraint if exists feed_reactions_content_type_check;
+alter table feed_reactions add constraint feed_reactions_content_type_check
+  check (content_type in ('news', 'story', 'opportunity'));
+alter table feed_reactions drop constraint if exists feed_reactions_one_identity;
+alter table feed_reactions add constraint feed_reactions_one_identity check (
+  (member_id is not null and anon_key is null) or (member_id is null and anon_key is not null));
+
+create unique index if not exists uq_feed_reactions_member
+  on feed_reactions (content_type, content_id, member_id) where member_id is not null;
+create unique index if not exists uq_feed_reactions_anon
+  on feed_reactions (content_type, content_id, anon_key) where anon_key is not null;
 create index if not exists idx_feed_reactions_item on feed_reactions (content_type, content_id);
 create index if not exists idx_feed_reactions_member on feed_reactions (member_id, created_at desc);
+create index if not exists idx_feed_reactions_ip on feed_reactions (ip_hash, created_at);
 alter table feed_reactions enable row level security;
 
 -- ── Comments ────────────────────────────────────────────────────────────────
