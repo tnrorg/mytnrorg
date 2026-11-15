@@ -1,5 +1,7 @@
 'use client';
-import ExecutiveCard from '@/components/site/ExecutiveCard';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import LeadershipCircle from '@/components/leadership/LeadershipCircle';
 import { CEC_INTRO } from '@/content/executiveCommittee';
 import { useLeadership } from '@/components/site/useLeadership';
 import { Reveal } from '@/components/ui';
@@ -40,41 +42,35 @@ export default function ExecutiveCommittee() {
         <p className="mt-3 text-center text-sm text-gray-600 max-w-3xl mx-auto leading-relaxed">{CEC_INTRO}</p>
       </Reveal>
 
-      {/* One per row on mobile, three per row from desktop up. RevealGroup
-          staggers the cards so the grid builds rather than snapping in.
+      {/* The President at the centre, the rest of the committee around them
+          (components/leadership/LeadershipCircle.js — it handles the tablet
+          ring and the stacked phone layout itself).
 
-          `key` on the count is load-bearing, not cosmetic. Leadership arrives
-          asynchronously, so the viewport observer can fire while this grid is
-          still empty. RevealGroup only animates once — cards mounting after
-          that would stay at the variant's opacity: 0 and the whole section
-          would render as blank space. Re-keying remounts the group when the
-          data lands, so the reveal runs against the real cards. */}
-      {/* While the roster is in flight, show placeholder panels rather than the
-          built-in "To Be Announced" cards. Rendering those and swapping them
-          for real names a moment later reads as the page glitching — and if
-          the request is slow, a visitor can screenshot office bearers who look
-          unfilled when they are not. */}
+          While the roster is in flight, a quiet placeholder in the same shape
+          rather than "To Be Announced" cards: swapping those for real names a
+          moment later reads as the page glitching, and a slow request could
+          leave office bearers looking unfilled when they are not. */}
       {loading ? (
-        /* 2 / 3 / 4 across, matching the Advisory Council and the Ambassadors
-           so the three leadership rosters read as one set rather than three
-           separately-built grids. Four skeletons, not three, because that is
-           what a full desktop row now holds. */
-        <div className="mt-9 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6" aria-hidden="true">
-          {[0, 1, 2, 3].map(i => (
-            <div key={i} className="h-[340px] rounded-tnr-lg border border-gray-100 bg-white/60 animate-pulse" />
-          ))}
+        <div className="mt-10 flex flex-col items-center gap-8" aria-hidden="true">
+          <div className="h-[150px] w-[150px] lg:h-[196px] lg:w-[196px] rounded-full bg-gray-100 animate-pulse" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-10 gap-y-6">
+            {[0, 1, 2, 3, 4, 5].map(i => (
+              <div key={i} className="h-[92px] w-[92px] rounded-full bg-gray-100 animate-pulse" />
+            ))}
+          </div>
         </div>
       ) : (
-        /* No RevealGroup/RevealItem: the card animates itself now — a
-           motion.article with its own whileInView and a stagger from its
-           index — so a second reveal around it put two animations on one
-           element's opacity. That also retires the `key={executive.length}`
-           remount this grid needed, because RevealGroup fired once and cards
-           arriving after the observer had run stayed invisible. */
-        <div className="mt-9 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
-          {executive.map((m, i) => <ExecutiveCard key={m.slug} member={m} index={i} />)}
+        <div className="mt-10">
+          <LeadershipCircle members={executive} />
         </div>
       )}
+
+      <div className="mt-8 flex justify-center">
+        <Link href="/about/executive-committee"
+          className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0A5C3E] hover:text-[#063D2B] underline-offset-4 hover:underline">
+          Meet the full committee <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      </div>
     </section>
   );
 }
