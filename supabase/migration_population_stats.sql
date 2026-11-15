@@ -201,10 +201,13 @@ begin
   values
     ('TNR Roundu GIS Atlas 2026', 2026, 'projection', 'Tehreek-e-Nojawanan Roundu (TNR)',
      'Dr. Shahid Ali', '2026-11-01',
-     'Population figures are 2026 projections based on historical census data, prepared for the '
-     'TNR Roundu GIS Atlas. Area is the mapped area of each Union Council in square kilometres. '
-     'Density is projected population divided by mapped Union Council area. Settlements are the '
-     'settlements recorded on the atlas map for each Union Council.',
+     'Population figures are projected for 2026 (about 87,500) based on historical census data, '
+     'scaled proportionally from the Union Council figures on the Sub-Division Roundu Union Councils map. '
+     'They are projections, not a new count. Area is the total mapped area of each Union Council in km². '
+     'Density is projected population per km² of total UC area, most of which is rock and ice; measured against '
+     'settled and irrigated land only, densities would be far higher. Settlements are the 40 points pinned in '
+     'Google Earth. UC boundaries were digitised from the Sub-Division Roundu Union Councils map (approximate); '
+     'coordinate system GCS WGS 1984 (EPSG:4326).',
      '{"population": 87500, "area_km2": 1855, "density": 47, "settlements": 40}'::jsonb,
      'draft', 'migration', 'migration', now())
   returning id into ds;

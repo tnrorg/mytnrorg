@@ -1,5 +1,5 @@
 'use client';
-import { derive, disclaimer, attribution, figureLabel, fmtInt, fmt1, CLASSIFICATIONS } from '@/lib/population';
+import { derive, disclaimer, attribution, figureLabel, fmtInt, fmt1, CLASSIFICATIONS, ucColor } from '@/lib/population';
 
 /* Downloadable population reports — built in the browser from the same
  * published figures the page shows, with the same derive() totals, so a
@@ -147,6 +147,13 @@ export async function pdfReport(ds, figures) {
     footStyles: { fillColor: [244, 236, 214], textColor: green, fontStyle: 'bold' },
     columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' }, 3: { halign: 'right' }, 4: { halign: 'right' }, 5: { halign: 'right' } },
     margin: { left: 40, right: 40, bottom: 60 },
+    // Each Union Council's colour, as on the page, before its name.
+    didParseCell: (h) => { if (h.section === 'body' && h.column.index === 0) h.cell.styles.cellPadding = { top: 5, bottom: 5, right: 5, left: 16 }; },
+    didDrawCell: (h) => {
+      if (h.section !== 'body' || h.column.index !== 0) return;
+      doc.setFillColor(ucColor(figures[h.row.index], h.row.index));
+      doc.roundedRect(h.cell.x + 5, h.cell.y + h.cell.height / 2 - 3.5, 7, 7, 1.5, 1.5, 'F');
+    },
   });
 
   let y = doc.lastAutoTable.finalY + 22;

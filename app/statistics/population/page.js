@@ -81,7 +81,7 @@ export default async function PopulationPage() {
       description: `${disclaimer(ds)} ${ds.reference_year} ${CLASSIFICATIONS[ds.classification]?.long.toLowerCase()} for the ${rows.length} Union Councils of Roundu, Gilgit-Baltistan, with mapped area, population density and recorded settlements. ${attribution(ds)}`,
       url: `https://www.mytnr.org${URL_PATH}`,
       temporalCoverage: String(ds.reference_year),
-      spatialCoverage: { '@type': 'Place', name: 'Roundu, Gilgit-Baltistan, Pakistan' },
+      spatialCoverage: { '@type': 'Place', name: 'Roundu Sub-Division, Skardu District, Gilgit-Baltistan, Pakistan' },
       creator: [
         ...(ds.prepared_by ? [{ '@type': 'Person', name: ds.prepared_by }] : []),
         { '@type': 'Organization', name: ds.source_organization, url: 'https://www.mytnr.org' },

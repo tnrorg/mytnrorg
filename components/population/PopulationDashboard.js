@@ -9,7 +9,7 @@ import {
 } from 'recharts';
 import { COLORS } from '@/lib/design/tokens';
 import {
-  derive, disclaimer, attribution, figureLabel, fmtInt, fmt1, CLASSIFICATIONS, DENSITY_CLASSES, densityClass, ucInfoHref,
+  derive, disclaimer, attribution, figureLabel, fmtInt, fmt1, CLASSIFICATIONS, DENSITY_CLASSES, densityClass, ucInfoHref, ucColor,
 } from '@/lib/population';
 import AtlasViewer from './AtlasViewer';
 
@@ -32,7 +32,12 @@ const H2 = ({ icon: Icon, children, id }) => (
     {Icon && <Icon size={19} aria-hidden="true" style={{ color: COLORS.gold500 }} />}{children}
   </h2>
 );
-const GREEN = '#2F7D58', GREEN_SOFT = '#A9CDB8', GOLD = '#C89A2B';
+const GREEN = '#2F7D58', GOLD = '#C89A2B', INK = '#0A3D2C';
+/* Every Union Council has its own colour (lib/population.js → ucColor), the
+   same in every chart, the map key, the table and the detail panel. A
+   selection keeps its colour and gains a dark outline; the others fade. */
+const fade = (r, selected) => (selected && r.source_uc_name !== selected ? 0.28 : 1);
+const outline = (r, selected) => (r.source_uc_name === selected ? INK : '#fff');
 
 const METRICS = {
   population:  { label: 'Population',  key: 'population',    fmt: fmtInt, unit: '' },
@@ -124,7 +129,9 @@ function UcPicker({ rows, selected, onSelect }) {
         const on = selected === r.source_uc_name;
         return (
           <button key={r.source_uc_name} type="button" onClick={() => onSelect(on ? null : r.source_uc_name)} aria-pressed={on}
-            className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-bold border transition ${on ? 'bg-[#C89A2B] text-[#0A3D2C] border-[#C89A2B]' : 'bg-white text-[#0A3D2C] border-[rgba(10,61,44,.18)] hover:border-[#C89A2B]'}`}>
+            className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold border-2 transition text-[#0A3D2C] hover:shadow-sm"
+            style={{ borderColor: on ? r.color : 'rgba(10,61,44,.14)', background: on ? `${r.color}1A` : '#fff' }}>
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" aria-hidden="true" style={{ background: r.color }} />
             {r.source_uc_name}
           </button>
         );
@@ -145,10 +152,12 @@ function UcDetail({ r, rank, of, ds, totals, onClose }) {
   ];
   const vsAvg = totals.density && r.density_shown !== null ? r.density_shown / totals.density : null;
   return (
-    <div className={`${card} p-5 sm:p-6`} aria-live="polite" style={{ borderColor: GOLD, boxShadow: '0 18px 40px -24px rgba(10,61,44,.45)' }}>
+    <div className={`${card} p-5 sm:p-6 border-t-[6px]`} aria-live="polite" style={{ borderColor: r.color, boxShadow: '0 18px 40px -24px rgba(10,61,44,.45)' }}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-[.18em]" style={{ color: COLORS.goldInk }}>Union Council</div>
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.18em]" style={{ color: COLORS.goldInk }}>
+            <span className="w-3 h-3 rounded-full" aria-hidden="true" style={{ background: r.color }} />Union Council
+          </div>
           <h3 className="mt-1 text-2xl font-extrabold" style={{ color: COLORS.green900 }}>
             {r.source_uc_name}
             {r.name_local && <span lang="ur" dir="rtl" className="ml-2 text-xl font-bold" style={{ color: COLORS.green700 }}>{r.name_local}</span>}
@@ -194,13 +203,18 @@ function MapKey({ rows, selected, onSelect, maxPop }) {
           return (
             <li key={r.source_uc_name}>
               <button type="button" onClick={() => onSelect(on ? null : r.source_uc_name)} aria-pressed={on}
-                className={`w-full flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-left transition ${on ? 'bg-[rgba(200,154,43,.16)] ring-1 ring-[#C89A2B]' : 'hover:bg-[#F1F4F2]'}`}>
+                className="w-full flex items-center gap-3 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#F1F4F2]"
+                style={on ? { background: `${r.color}14`, boxShadow: `inset 0 0 0 1.5px ${r.color}` } : undefined}>
                 <span className="grid place-items-center w-9 h-9 shrink-0" aria-hidden="true">
-                  <span className="rounded-full border" style={{ width: d, height: d, background: densityClass(r.density_shown).color, borderColor: on ? GOLD : 'rgba(10,61,44,.35)' }} />
+                  <span className="rounded-full" style={{ width: d, height: d, background: r.color, boxShadow: on ? `0 0 0 2px #fff, 0 0 0 4px ${INK}` : '0 0 0 1.5px #fff, 0 1px 3px rgba(0,0,0,.25)' }} />
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13px] font-bold truncate" style={{ color: COLORS.green900 }}>{r.source_uc_name}</span>
-                  <span className="block text-[11px] tabular-nums" style={{ color: COLORS.muted }}>{fmtInt(r.population)} · {fmtInt(r.density_shown)}/km²</span>
+                  <span className="flex items-center gap-1.5 text-[11px] tabular-nums" style={{ color: COLORS.muted }}>
+                    {fmtInt(r.population)} ·
+                    <span className="inline-block w-2.5 h-2.5 rounded-sm border border-black/15" aria-hidden="true" style={{ background: densityClass(r.density_shown).color }} />
+                    {fmtInt(r.density_shown)}/km²
+                  </span>
                 </span>
               </button>
             </li>
@@ -208,7 +222,7 @@ function MapKey({ rows, selected, onSelect, maxPop }) {
         })}
       </ul>
       <div>
-        <div className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color: COLORS.muted }}>Population density (people/km²)</div>
+        <div className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color: COLORS.muted }}>Population density, people/km² (the atlas classes)</div>
         <ul className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
           {DENSITY_CLASSES.map(c => (
             <li key={c.label} className="flex items-center gap-1.5 text-[11.5px]" style={{ color: COLORS.charcoal }}>
@@ -220,7 +234,7 @@ function MapKey({ rows, selected, onSelect, maxPop }) {
         <div className="mt-1.5 flex items-end gap-3 text-[11px]" style={{ color: COLORS.charcoal }} aria-hidden="true">
           {[0.25, 0.5, 1].map(f => {
             const d = 10 + 26 * Math.sqrt(f);
-            return <span key={f} className="flex flex-col items-center gap-1"><span className="rounded-full border border-[rgba(10,61,44,.35)] bg-white" style={{ width: d, height: d }} />{fmtInt(Math.round((maxPop * f) / 100) * 100)}</span>;
+            return <span key={f} className="flex flex-col items-center gap-1"><span className="rounded-full border border-[rgba(10,61,44,.45)] bg-white" style={{ width: d, height: d }} />{fmtInt(Math.round((maxPop * f) / 100) * 100)}</span>;
           })}
         </div>
         <p className="sr-only">Symbol area is proportional to projected population.</p>
@@ -243,7 +257,9 @@ function ChartTip({ active, payload, ds, metric }) {
   const m = METRICS[metric];
   return (
     <div className="rounded-xl bg-white px-3 py-2 text-[12px] shadow-lg border border-[rgba(200,154,43,.4)]">
-      <div className="font-extrabold" style={{ color: COLORS.green900 }}>{r.source_uc_name}</div>
+      <div className="flex items-center gap-1.5 font-extrabold" style={{ color: COLORS.green900 }}>
+        <span className="w-2.5 h-2.5 rounded-full" aria-hidden="true" style={{ background: r.color }} />{r.source_uc_name}
+      </div>
       <div className="tabular-nums" style={{ color: COLORS.charcoal }}>{m.label}: <b>{m.fmt(r[m.key])}{m.unit}</b></div>
       {metric === 'population' && <div style={{ color: COLORS.muted }}>{figureLabel(ds)}</div>}
     </div>
@@ -260,7 +276,10 @@ export default function PopulationDashboard({ initial }) {
   const [switching, setSwitching] = useState(false);
 
   const ds = data?.dataset;
-  const { rows, totals } = useMemo(() => derive(data?.figures || []), [data]);
+  const { rows, totals } = useMemo(() => {
+    const d = derive(data?.figures || []);
+    return { ...d, rows: d.rows.map((r, i) => ({ ...r, color: ucColor(r, i) })) };
+  }, [data]);
   const byPop = useMemo(() => [...rows].sort(SORTS.population.fn), [rows]);
   const sorted = useMemo(() => [...rows].sort(SORTS[sort].fn), [rows, sort]);
   const byDensity = useMemo(() => [...rows].sort(SORTS.density.fn), [rows]);
@@ -418,8 +437,8 @@ export default function PopulationDashboard({ initial }) {
                     label={{ position: 'right', fontSize: 11, fill: COLORS.charcoal, formatter: v => `${M.fmt(v)}${metric === 'share' ? '%' : ''}` }}
                     isAnimationActive>
                     {sorted.map(r => (
-                      <Cell key={r.source_uc_name} cursor="pointer"
-                        fill={!selected ? GREEN : r.source_uc_name === selected ? GOLD : GREEN_SOFT} />
+                      <Cell key={r.source_uc_name} cursor="pointer" fill={r.color} fillOpacity={fade(r, selected)}
+                        stroke={outline(r, selected)} strokeWidth={r.source_uc_name === selected ? 2 : 1} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -442,10 +461,9 @@ export default function PopulationDashboard({ initial }) {
                 <PieChart>
                   <Pie data={byPop} dataKey="population" nameKey="source_uc_name" innerRadius="58%" outerRadius="86%" paddingAngle={1.5}
                     onClick={(p) => pick(p?.source_uc_name === selected ? null : p?.source_uc_name)} isAnimationActive stroke="#fff">
-                    {byPop.map((r, i) => (
-                      <Cell key={r.source_uc_name} cursor="pointer"
-                        fill={r.source_uc_name === selected ? GOLD : `hsl(152, ${38 + (i % 3) * 8}%, ${24 + i * 6}%)`}
-                        opacity={selected && r.source_uc_name !== selected ? 0.45 : 1} />
+                    {byPop.map(r => (
+                      <Cell key={r.source_uc_name} cursor="pointer" fill={r.color} fillOpacity={fade(r, selected)}
+                        stroke={outline(r, selected)} strokeWidth={r.source_uc_name === selected ? 2.5 : 1.5} />
                     ))}
                   </Pie>
                   <Tooltip content={<ChartTip ds={ds} metric="share" />} />
@@ -463,12 +481,12 @@ export default function PopulationDashboard({ initial }) {
               </div>
             </div>
             <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-[11.5px]">
-              {byPop.map((r, i) => (
+              {byPop.map(r => (
                 <li key={r.source_uc_name}>
                   <button type="button" onClick={() => pick(r.source_uc_name === selected ? null : r.source_uc_name)}
                     className="flex w-full items-center gap-1.5 text-left hover:underline" aria-pressed={r.source_uc_name === selected}>
                     <span className="w-2.5 h-2.5 rounded-sm shrink-0" aria-hidden="true"
-                      style={{ background: r.source_uc_name === selected ? GOLD : `hsl(152, ${38 + (i % 3) * 8}%, ${24 + i * 6}%)` }} />
+                      style={{ background: r.color, opacity: fade(r, selected) }} />
                     <span className="truncate" style={{ color: COLORS.charcoal }}>{r.source_uc_name}</span>
                     <span className="ml-auto tabular-nums" style={{ color: COLORS.muted }}>{fmt1(r.share)}%</span>
                   </button>
@@ -498,9 +516,8 @@ export default function PopulationDashboard({ initial }) {
                   <Bar dataKey="density_shown" radius={[0, 6, 6, 0]} onClick={(p) => pick(p?.source_uc_name === selected ? null : p?.source_uc_name)}
                     label={{ position: 'right', fontSize: 11, fill: COLORS.charcoal }}>
                     {byDensity.map(r => (
-                      <Cell key={r.source_uc_name} cursor="pointer"
-                        fill={r.source_uc_name === selected ? GOLD : densityClass(r.density_shown).color}
-                        stroke="rgba(10,61,44,.35)" />
+                      <Cell key={r.source_uc_name} cursor="pointer" fill={r.color} fillOpacity={fade(r, selected)}
+                        stroke={outline(r, selected)} strokeWidth={r.source_uc_name === selected ? 2 : 1} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -520,12 +537,18 @@ export default function PopulationDashboard({ initial }) {
             </p>
             <ul className="space-y-1">
               {DENSITY_CLASSES.map(c => {
-                const n = rows.filter(r => densityClass(r.density_shown) === c).length;
+                const inClass = byDensity.filter(r => densityClass(r.density_shown) === c);
                 return (
-                  <li key={c.label} className="flex items-center gap-2 text-[12px]">
-                    <span className="w-3.5 h-3.5 rounded-sm border border-black/10" style={{ background: c.color }} aria-hidden="true" />
-                    <span className="flex-1">{c.label} people/km²</span>
-                    <span className="tabular-nums" style={{ color: COLORS.muted }}>{n} UC{n === 1 ? '' : 's'}</span>
+                  <li key={c.label} className="flex items-start gap-2 text-[12px]">
+                    <span className="mt-0.5 w-3.5 h-3.5 shrink-0 rounded-sm border border-black/10" style={{ background: c.color }} aria-hidden="true" />
+                    <span className="w-[118px] shrink-0">{c.label} people/km²</span>
+                    <span className="flex flex-wrap gap-x-2.5 gap-y-0.5" style={{ color: COLORS.muted }}>
+                      {inClass.length ? inClass.map(r => (
+                        <span key={r.source_uc_name} className="inline-flex items-center gap-1">
+                          <span className="w-2 h-2 rounded-full" aria-hidden="true" style={{ background: r.color }} />{r.source_uc_name}
+                        </span>
+                      )) : '—'}
+                    </span>
                   </li>
                 );
               })}
@@ -557,8 +580,10 @@ export default function PopulationDashboard({ initial }) {
                 const on = r.source_uc_name === selected;
                 return (
                   <tr key={r.source_uc_name} onClick={() => pick(on ? null : r.source_uc_name)}
-                    className={`border-b border-[#F1F4F2] cursor-pointer ${on ? 'bg-[rgba(200,154,43,.14)]' : 'hover:bg-[#F8FAF8]'}`}>
-                    <th scope="row" className="px-3 py-2.5 text-left font-bold" style={{ color: COLORS.green900 }}>
+                    className={`border-b border-[#F1F4F2] cursor-pointer ${on ? '' : 'hover:bg-[#F8FAF8]'}`}
+                    style={on ? { background: `${r.color}14` } : undefined}>
+                    <th scope="row" className="px-3 py-2.5 text-left font-bold" style={{ color: COLORS.green900, boxShadow: on ? `inset 4px 0 0 ${r.color}` : undefined }}>
+                      <span className="inline-block w-3 h-3 rounded-sm mr-2 align-[-1px]" aria-hidden="true" style={{ background: r.color }} />
                       <button type="button" className="text-left hover:underline" aria-pressed={on}
                         onClick={(e) => { e.stopPropagation(); pick(on ? null : r.source_uc_name); }}>
                         {r.source_uc_name}
@@ -568,7 +593,11 @@ export default function PopulationDashboard({ initial }) {
                     <td className="px-3 py-2.5 text-right tabular-nums font-bold">{fmtInt(r.population)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{fmt1(r.share)}%</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{fmtInt(r.area_km2)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{fmtInt(r.density_shown)}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      <span className="inline-block w-2.5 h-2.5 rounded-sm border border-black/15 mr-1.5 align-[-1px]" aria-hidden="true"
+                        title={`${densityClass(r.density_shown).label} people/km²`} style={{ background: densityClass(r.density_shown).color }} />
+                      {fmtInt(r.density_shown)}
+                    </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{r.settlements ?? '—'}</td>
                   </tr>
                 );
