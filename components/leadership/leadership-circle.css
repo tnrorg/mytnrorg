@@ -3,11 +3,15 @@
  * Three layouts from one markup:
  *   ≥1024px  the full ring — leader in the centre, everyone else on an
  *            ellipse around them, gold lines joining them
- *   640–1023 the same ring, smaller
- *   <640     leader on top, the rest in a two-column grid below
+ *   768–1023 the same ring, smaller
+ *   <768     leader on top, the rest in a two-column grid below
  *
- * Colours are TNR's: deep green, white, gold. Motion is limited to an
- * entrance, a slow drift and a slowly travelling orbit dash, and all of it
+ * Where each member sits on the ring is written by LeadershipCircle.js
+ * (left/top in % of the stage) — it is what makes the ring turn — so nothing
+ * here transitions left/top.
+ *
+ * Colours are TNR's: deep green, white, gold. Motion is an entrance,
+ * the slow orbit (driven from JS), a gentle drift and a travelling orbit dash, and all of it
  * stops for prefers-reduced-motion.
  */
 .tnr-lc {
@@ -26,7 +30,7 @@
 .tnr-lc-stage {
   position: relative;
   width: min(100%, 940px);
-  aspect-ratio: 1.22;
+  aspect-ratio: 1.1;
   margin: 0 auto;
 }
 /* A soft green pool of light under the whole figure. */
@@ -49,8 +53,6 @@
 .tnr-lc-line {
   stroke: url(#tnr-lc-line); stroke-width: 1.4; stroke-linecap: round;
   vector-effect: non-scaling-stroke;
-  stroke-dasharray: 1; stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(0.35s + var(--i) * 0.07s);
 }
 
 .tnr-lc-center {
@@ -61,21 +63,16 @@
 .tnr-lc-ring { margin: 0; padding: 0; list-style: none; }
 .tnr-lc-seat {
   position: absolute; z-index: 1;
-  left: var(--x); top: var(--y);
   width: var(--lc-card);
   transform: translate(-50%, -50%);
-  transition:
-    left 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(0.45s + var(--i) * 0.08s),
-    top 0.9s cubic-bezier(0.22, 1, 0.36, 1) calc(0.45s + var(--i) * 0.08s),
-    opacity 0.6s ease calc(0.45s + var(--i) * 0.08s);
+  will-change: left, top;
 }
-.tnr-lc-seat:hover, .tnr-lc-seat:focus-within { z-index: 3; }
 
-/* Before the section is on screen: everyone gathered at the centre, unseen.
-   Only once JavaScript has said it is ready, so a page without it shows the
-   finished figure. */
-.tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-seat { left: 50%; top: 50%; opacity: 0; }
-.tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-line { stroke-dashoffset: 1; }
+/* Before the section is on screen: the members gathered, unseen, at the
+   centre (JS then brings them out), the lines hidden. Only once JavaScript
+   has said it is ready, so a page without it shows the finished figure. */
+.tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-ring .tnr-lc-seat { left: 50% !important; top: 50% !important; opacity: 0 !important; }
+.tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-line { opacity: 0; }
 .tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-center { opacity: 0; transform: translate(-50%, -46%) scale(0.94); }
 .tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-seat--grid { opacity: 0; transform: translateY(14px); }
 
@@ -153,6 +150,14 @@
   margin-top: 3px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
   color: #A87A12;
 }
+.tnr-lc-degree {
+  margin-top: 6px; max-width: 100%;
+  padding: 3px 10px; border-radius: 9999px;
+  font-size: 11px; font-weight: 700; line-height: 1.35; color: var(--lc-deep);
+  background: #fff; border: 1px solid rgba(200, 154, 43, 0.45);
+  box-shadow: 0 4px 10px -6px rgba(10, 61, 44, 0.35);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .tnr-lc-member:hover, .tnr-lc-member:focus-visible { translate: 0 -6px; }
 .tnr-lc-member:hover .tnr-lc-photo, .tnr-lc-member:focus-visible .tnr-lc-photo {
   transform: scale(1.06);
@@ -162,24 +167,32 @@
 .tnr-lc-member:focus-visible .tnr-lc-name, .tnr-lc-leader:focus-visible .tnr-lc-leader-name { text-decoration: underline; text-decoration-color: var(--lc-gold); text-underline-offset: 3px; }
 
 /* The mini preview. Below a card in the top half, above one in the bottom
-   half, so it opens into the space in the middle of the circle. */
+   half, so it opens into the space in the middle of the circle. The ring
+   stops turning while a card is hovered or focused, so it holds still. */
 .tnr-lc-tip {
   position: absolute; left: 50%; z-index: 4;
-  width: 230px; padding: 10px 12px; border-radius: 14px;
-  font-size: 12px; line-height: 1.4; text-align: left; color: #fff;
-  background: rgba(10, 61, 44, 0.96);
-  box-shadow: 0 18px 36px -14px rgba(4, 26, 19, 0.6);
-  opacity: 0; visibility: hidden; transform: translate(-50%, 4px);
+  width: 250px; padding: 12px 14px; border-radius: 16px;
+  display: flex; flex-direction: column; gap: 3px;
+  font-size: 12px; line-height: 1.45; text-align: left; color: #E7F1EC;
+  background: linear-gradient(160deg, rgba(10, 61, 44, 0.98), rgba(6, 40, 29, 0.98));
+  border: 1px solid rgba(230, 195, 106, 0.35);
+  box-shadow: 0 20px 40px -14px rgba(4, 26, 19, 0.65);
+  opacity: 0; visibility: hidden; transform: translate(-50%, 6px) scale(0.97);
   transition: opacity 0.2s ease, transform 0.25s ease, visibility 0.2s;
   pointer-events: none;
 }
-.tnr-lc-tip b { display: block; color: var(--lc-gold-lt); font-weight: 800; margin-bottom: 3px; }
+.tnr-lc-tip b { color: #fff; font-size: 13.5px; font-weight: 900; }
+.tnr-lc-tip-role { color: var(--lc-gold-lt); font-size: 10.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+.tnr-lc-tip-row { display: flex; gap: 8px; }
+.tnr-lc-tip-row em { flex: none; width: 58px; font-style: normal; font-weight: 700; color: rgba(231, 241, 236, 0.6); }
+.tnr-lc-tip-sum { margin-top: 4px; color: rgba(231, 241, 236, 0.85); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tnr-lc-tip-cta { margin-top: 6px; font-weight: 800; color: var(--lc-gold-lt); }
 .tnr-lc-seat[data-half='top'] .tnr-lc-tip { top: calc(100% + 8px); }
 .tnr-lc-seat[data-half='bottom'] .tnr-lc-tip { bottom: calc(100% + 8px); }
-@media (hover: hover) and (pointer: fine) {
-  .tnr-lc-ring .tnr-lc-member:hover .tnr-lc-tip,
-  .tnr-lc-ring .tnr-lc-member:focus-visible .tnr-lc-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
-}
+.tnr-lc-ring .tnr-lc-member:hover .tnr-lc-tip,
+.tnr-lc-ring .tnr-lc-member:focus-visible .tnr-lc-tip { opacity: 1; visibility: visible; transform: translate(-50%, 0) scale(1); }
+/* A hovered card rises above its neighbours and the President. */
+.tnr-lc-seat:hover, .tnr-lc-seat:focus-within { z-index: 5; }
 
 /* ── Grid (phones, and any roster that will not sit well in a ring) ──────── */
 .tnr-lc-grid {
@@ -196,15 +209,17 @@
 .tnr-lc-grid--phone { display: none; }
 
 @media (max-width: 1023px) {
-  .tnr-lc { --lc-photo: 88px; --lc-lead: 150px; --lc-card: 136px; }
-  .tnr-lc-stage { width: min(100%, 700px); aspect-ratio: 1.08; }
+  .tnr-lc { --lc-photo: 84px; --lc-lead: 136px; --lc-card: 128px; }
+  .tnr-lc-stage { width: min(100%, 720px); aspect-ratio: 0.95; }
+  .tnr-lc-leader { width: calc(var(--lc-lead) + 50px); }
+  .tnr-lc-degree { font-size: 10.5px; }
   .tnr-lc-leader-name { font-size: 18px; }
   .tnr-lc-name { font-size: 13px; }
 }
 
 /* Phone: no ring. The leader on top, with a gold arc behind them, then a
    two-column grid. */
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .tnr-lc { --lc-photo: 92px; --lc-lead: 150px; }
   .tnr-lc[data-layout='ring'] .tnr-lc-stage { aspect-ratio: auto; width: 100%; padding: 8px 0 26px; }
   .tnr-lc[data-layout='ring'] .tnr-lc-lines,
@@ -223,10 +238,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tnr-lc-orbit, .tnr-lc-halo, .tnr-lc-member { animation: none !important; }
-  .tnr-lc-seat, .tnr-lc-center, .tnr-lc-line, .tnr-lc-seat--grid, .tnr-lc-member, .tnr-lc-photo { transition: none !important; }
-  .tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-seat { left: var(--x); top: var(--y); opacity: 1; }
+  .tnr-lc-center, .tnr-lc-seat--grid, .tnr-lc-member, .tnr-lc-photo { transition: none !important; }
   .tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-seat--grid,
   .tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-center { opacity: 1; transform: none; }
   .tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-center:not(.tnr-lc-center--static) { transform: translate(-50%, -50%); }
-  .tnr-lc[data-anim='ready']:not([data-inview]) .tnr-lc-line { stroke-dashoffset: 0; }
 }

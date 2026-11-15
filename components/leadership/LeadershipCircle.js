@@ -29,12 +29,16 @@ import './leadership-circle.css';
  *   • with nobody identifiable as the leader it shows them all in that grid
  *     rather than guess who belongs in the middle.
  *
- * MOTION, kept calm: as the section scrolls into view the leader fades up, the
- * lines draw outward, and the others travel out from the centre to their
- * seats one after another. After that, only a very slow drift on each card and
- * a dashed orbit that turns once every few minutes. All of it is switched off
- * for anyone who has asked for reduced motion, and nothing is ever hidden from
- * a browser that runs no JavaScript.
+ * MOTION, kept calm: as the section scrolls into view the leader fades up and
+ * the others travel out from the centre to their seats one after another,
+ * their lines growing with them. Then the whole ring turns, slowly — one lap
+ * every 90 seconds — carrying the members round the President with their
+ * lines, while every card stays upright. It stops the moment a pointer rests
+ * on a member or a member has keyboard focus, so a card is never moving under
+ * the reader, and it stops while the section is off screen or the tab is in
+ * the background. Anyone who has asked for reduced motion gets the still
+ * figure. The positions the server renders are the resting ones, so a browser
+ * without JavaScript shows the finished circle.
  *
  * DATA: the same records as everywhere else (useLeadership → the leadership
  * table). Each card opens the person's existing profile page.
@@ -45,7 +49,12 @@ const MAX_RING = 8;
 /* The ring is an ellipse, wider than it is tall, so it uses a wide screen
    without making the section enormous. Radii in % of the stage's width and
    height. */
-const RX = 40, RY = 37;
+const RX = 40, RY = 40;
+
+/* One lap of the ring, and how long each member takes to reach their seat. */
+const LAP_MS = 90000;
+const ENTER_MS = 1100, ENTER_STAGGER = 110, ENTER_DELAY = 350;
+const ease = (t) => 1 - Math.pow(1 - t, 3);
 
 const initials = (s) => String(s || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -63,20 +72,76 @@ export default function LeadershipCircle({ members = [], isLeader = isPresident,
     return { m, x: 50 + RX * Math.cos(a), y: 50 + RY * Math.sin(a) };
   }), [others]);
 
-  /* Entrance: only once the section is actually on screen. `ready` is set on
-     mount, so a browser without JavaScript never hides anything. */
+  /* Entrance (center card, phone grid) waits for the section to be on screen.
+     `ready` is set on mount, so a browser without JavaScript never hides
+     anything. */
   const ref = useRef(null);
+  const seatRefs = useRef([]);
+  const lineRefs = useRef([]);
+  const hold = useRef(0);           // pointers resting on / focus inside a member
   const [ready, setReady] = useState(false);
   const [inView, setInView] = useState(false);
+  const visible = useRef(false);
   useEffect(() => {
     setReady(true);
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') { setInView(true); return undefined; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setInView(true); io.disconnect(); } },
-      { rootMargin: '0px 0px -15% 0px' });
+    if (!el || typeof IntersectionObserver === 'undefined') { setInView(true); visible.current = true; return undefined; }
+    const io = new IntersectionObserver(([e]) => {
+      visible.current = e.isIntersecting;
+      if (e.isIntersecting) setInView(true);
+    }, { rootMargin: '0px 0px -15% 0px' });
     io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  /* The orbit. Positions are written straight to the seat elements and the
+     SVG lines on each frame — no React render per frame. */
+  const n = seats.length;
+  useEffect(() => {
+    if (!ringable || !inView || !n) return undefined;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const place = (rotDeg, t0, now) => {
+      for (let i = 0; i < n; i++) {
+        const seat = seatRefs.current[i];
+        if (!seat) continue;
+        const p = reduce ? 1 : ease(Math.min(1, Math.max(0, (now - t0 - ENTER_DELAY - i * ENTER_STAGGER) / ENTER_MS)));
+        const a = (-90 + rotDeg + (360 / n) * i) * (Math.PI / 180);
+        const x = 50 + RX * Math.cos(a) * p;
+        const y = 50 + RY * Math.sin(a) * p;
+        seat.style.left = `${x}%`;
+        seat.style.top = `${y}%`;
+        seat.style.opacity = String(p);
+        const half = y > 50 ? 'bottom' : 'top';
+        if (seat.dataset.half !== half) seat.dataset.half = half;
+        const line = lineRefs.current[i];
+        if (line) { line.setAttribute('x2', x.toFixed(3)); line.setAttribute('y2', y.toFixed(3)); }
+      }
+    };
+    if (reduce) { place(0, 0, 0); return undefined; }
+
+    /* Below 768px the ring is not on screen (the phone grid is), so it
+       does not turn there. */
+    const wide = window.matchMedia?.('(min-width: 768px)') || { matches: true };
+    let raf = 0, last = 0, rot = 0, landed = false;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const dt = last ? Math.min(64, now - last) : 0;
+      last = now;
+      const entering = now - t0 < ENTER_DELAY + (n - 1) * ENTER_STAGGER + ENTER_MS;
+      const moving = !hold.current && visible.current && !document.hidden && wide.matches;
+      if (moving && !entering) rot = (rot + (dt / LAP_MS) * 360) % 360;
+      // One last placement as the entrance ends, so everyone lands exactly.
+      if (moving || entering || !landed) place(rot, t0, now);
+      if (!entering) landed = true;
+      raf = requestAnimationFrame(tick);
+    };
+    place(0, t0, t0);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ringable, inView, n]);
+
+  const holdOn = () => { hold.current += 1; };
+  const holdOff = () => { hold.current = Math.max(0, hold.current - 1); };
 
   if (!members.length) return null;
 
@@ -97,8 +162,8 @@ export default function LeadershipCircle({ members = [], isLeader = isPresident,
             <ellipse className="tnr-lc-orbit" cx="50" cy="50" rx={RX} ry={RY} />
             <ellipse className="tnr-lc-orbit tnr-lc-orbit--inner" cx="50" cy="50" rx={RX * 0.55} ry={RY * 0.55} />
             {seats.map(({ m, x, y }, i) => (
-              <line key={m.slug} className="tnr-lc-line" x1="50" y1="50" x2={x} y2={y}
-                pathLength="1" style={{ '--i': i }} />
+              <line key={m.slug} ref={el => { lineRefs.current[i] = el; }} className="tnr-lc-line"
+                x1="50" y1="50" x2={x} y2={y} />
             ))}
           </svg>
 
@@ -106,12 +171,15 @@ export default function LeadershipCircle({ members = [], isLeader = isPresident,
             <LeaderCard m={leader} label={leaderLabel} />
           </div>
 
-          {/* In reading order (from the top, clockwise), so a keyboard or a
-              screen reader goes round the circle the way the eye does. */}
+          {/* In reading order (clockwise from the Vice-President), so a
+              keyboard or a screen reader goes round the circle the way the
+              eye does. Hovering or focusing a member pauses the orbit. */}
           <ul className="tnr-lc-ring" aria-label="Committee members">
             {seats.map(({ m, x, y }, i) => (
-              <li key={m.slug} className="tnr-lc-seat" data-half={y > 50 ? 'bottom' : 'top'}
-                style={{ '--x': `${x}%`, '--y': `${y}%`, '--i': i }}>
+              <li key={m.slug} ref={el => { seatRefs.current[i] = el; }} className="tnr-lc-seat"
+                data-half={y > 50 ? 'bottom' : 'top'}
+                style={{ left: `${x}%`, top: `${y}%`, '--i': i }}
+                onMouseEnter={holdOn} onMouseLeave={holdOff} onFocus={holdOn} onBlur={holdOff}>
                 <MemberCard m={m} />
               </li>
             ))}
@@ -181,20 +249,26 @@ function LeaderCard({ m, label }) {
 function MemberCard({ m }) {
   const name = clean(m.name) || 'To Be Announced';
   const role = clean(m.designation);
-  const detail = academicTitle(m.qualification, m.field) || clean(m.affiliation);
+  const degree = academicTitle(clean(m.qualification), clean(m.field));
+  const org = clean(m.affiliation);
+  const summary = clean(m.summary);
   return (
     <a href={executiveHref(m)} className="tnr-lc-member"
-      aria-label={`${name}, ${role}. View profile`}>
+      aria-label={`${name}, ${role}${degree ? `, ${degree}` : ''}. View profile`}>
       <Portrait m={m} size={130} />
       <span className="tnr-lc-name">{name}</span>
       <span className="tnr-lc-role">{role}</span>
-      {/* A small preview on hover or keyboard focus. */}
-      {(detail || m.summary) && (
-        <span className="tnr-lc-tip" aria-hidden="true">
-          {detail && <b>{detail}</b>}
-          {m.summary && <span>{clean(m.summary)}</span>}
-        </span>
-      )}
+      {degree && <span className="tnr-lc-degree" title={degree}>{degree}</span>}
+      {/* The mini preview on hover or keyboard focus. */}
+      <span className="tnr-lc-tip" aria-hidden="true">
+        <b>{name}</b>
+        <span className="tnr-lc-tip-role">{role}</span>
+        {clean(m.qualification) && <span className="tnr-lc-tip-row"><em>Degree</em>{clean(m.qualification)}</span>}
+        {clean(m.field) && <span className="tnr-lc-tip-row"><em>Field</em>{clean(m.field)}</span>}
+        {org && <span className="tnr-lc-tip-row"><em>Works at</em>{org}</span>}
+        {summary && <span className="tnr-lc-tip-sum">{summary}</span>}
+        <span className="tnr-lc-tip-cta">View profile →</span>
+      </span>
     </a>
   );
 }
