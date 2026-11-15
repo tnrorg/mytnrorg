@@ -1,7 +1,8 @@
 'use client';
 import { ArrowRight } from 'lucide-react';
-import ExecutiveCard from '@/components/site/ExecutiveCard';
+import ExecutiveCard, { executiveHref } from '@/components/site/ExecutiveCard';
 import { Reveal } from '@/components/ui';
+import CardCarousel from '@/components/ui/CardCarousel';
 import { COLORS } from '@/lib/design/tokens';
 
 const C = { deep: '#063D2B', gold: '#D4A72C' };
@@ -41,26 +42,22 @@ export function AmbassadorGrid({ members, className = '' }) {
   );
 }
 
-/**
- * @param limit       how many to show here; the rest go behind "View all"
- * @param viewAllHref the page carrying the whole roster
- */
-export default function AmbassadorSection({
-  title, intro, members, loading, limit, viewAllHref,
-}) {
-  if (loading || !members?.length) return null;
+/* The portrait's real width at each breakpoint in the moving row — the same
+   counts as the Advisory Council's (1.25, 2.3, 3 and 4 across). */
+const CAROUSEL_SIZES = '(max-width: 639px) 78vw, (max-width: 767px) 42vw, (max-width: 1279px) 32vw, 340px';
 
-  /* A PREVIEW, NOT THE WHOLE ROSTER.
-   *
-   * Measured on the live home page: 27 University Ambassadors made that
-   * section 3,803px tall against 1,377 for the CEC and 1,407 for the Country
-   * Ambassadors — nearly three times any other, so the campus roster
-   * dominated the page even though every card on it is identical to the rest.
-   * Eight is two full rows at the widest grid and one tidy block at every
-   * narrower one. A body under the limit shows in full and gets no button,
-   * which is why the Country and Executive sections are unaffected. */
-  const shown = limit ? members.slice(0, limit) : members;
-  const hidden = members.length - shown.length;
+/* The whole card opens the profile, as on the Advisory Council row. */
+const openProfile = (m, ev) => {
+  const href = executiveHref(m);
+  if (ev.metaKey || ev.ctrlKey || ev.shiftKey) window.open(href, '_blank', 'noopener');
+  else window.location.assign(href);
+};
+
+/**
+ * @param viewAllHref the page carrying the whole roster as a grid
+ */
+export default function AmbassadorSection({ title, intro, members, loading, viewAllHref }) {
+  if (loading || !members?.length) return null;
 
   return (
     /* pb-16 and no top padding — see the note in ExecutiveCommittee. Every
@@ -82,27 +79,31 @@ export default function AmbassadorSection({
         </p>
       </Reveal>
 
-      {/* The same card and the same grid as the Central Executive Committee
-          above, deliberately. Ambassadors are a different body, not a
-          different kind of person, and inventing a second card style here
-          would make the page look assembled from two products.
+      {/* EVERY AMBASSADOR, AS ONE SLOWLY MOVING ROW — the same row as the
+          Advisory Council (components/ui/CardCarousel.js): right to left,
+          pauses under the mouse, can be dragged or swiped, no buttons.
 
-          NO RevealGroup/RevealItem AROUND THESE. The card animates itself —
-          it is a motion.article with its own whileInView and a stagger taken
-          from its index — so wrapping it in a second reveal put two
-          animations on one element's opacity. That also retires the
-          `key={members.length}` remount this grid used to need: RevealGroup
-          fired once, so cards arriving after the observer had already run
-          stayed at opacity 0 and the whole section rendered as blank space.
-          A per-card observer has no such window. */}
-      {/* 2 / 3 / 4 across, the same as the CEC grid. */}
-      <AmbassadorGrid members={shown} className="mt-9" />
+          It replaces the eight-card preview grid. The preview existed because
+          27 University Ambassadors in a grid made that section nearly three
+          times taller than any other; a single row is one card tall however
+          many there are, so nobody needs to be cut off any more. With only a
+          handful — too few to fill the row and loop — it stands still and
+          centred, as the council row does.
 
-      {/* Only when something is actually hidden. A "View all" under a list
-          that is already complete sends the reader to the same seven faces
-          they just looked at. */}
-      {hidden > 0 && viewAllHref && (
-        <Reveal className="mt-8 flex justify-center">
+          The card is the same ExecutiveCard the grids use, told not to run
+          its own fade-in (a card sliding in from the edge must arrive solid). */}
+      <Reveal className="mt-9" delay={0.08}>
+        <CardCarousel items={members} label={title} noun="ambassadors" onOpen={openProfile}
+          renderItem={(m, i, { near }) => (
+            <ExecutiveCard member={m} index={i}
+              card={{ reveal: false, imageSizes: CAROUSEL_SIZES, eager: near }} />
+          )} />
+      </Reveal>
+
+      {/* The full roster as a grid, on its own page — for someone who wants to
+          look through everyone at once rather than watch them pass. */}
+      {viewAllHref && (
+        <Reveal className="mt-6 flex justify-center">
           <a href={viewAllHref}
             className="group inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-bold
               text-white transition-transform duration-standard hover:-translate-y-0.5"

@@ -62,7 +62,15 @@ export function ExecutivePhoto({ member, size = 'card' }) {
  * row to that card's props, plus the two things this side has that the council
  * roster does not: unfilled seats, and a flag.
  */
-export default function ExecutiveCard({ member, index = 0 }) {
+/** Where a roster card leads: the person's full profile, or — for a post
+ *  nobody holds yet — the description of the position. */
+export const executiveHref = (member) =>
+  (member?.name ? `/council/${member.slug}` : `/about/executive-committee/${member?.slug}`);
+
+/* `card` passes layout options straight through to LeadershipCard — the home
+ * page's moving rows use it to switch off the card's own fade-in and to fetch
+ * the portrait at the size a carousel actually shows. Grids pass nothing. */
+export default function ExecutiveCard({ member, index = 0, card }) {
   const named = !!member.name;
 
   const chip = CHIP[member.body] || 'TNR Leadership';
@@ -128,8 +136,9 @@ export default function ExecutiveCard({ member, index = 0 }) {
          profile — that is what a visitor clicking a face expects. The office
          description page is only useful when nobody holds the post yet, and
          the duties appear on the profile anyway. */
-      href={named ? `/council/${member.slug}` : `/about/executive-committee/${member.slug}`}
+      href={executiveHref(member)}
       cta={named ? 'View profile' : 'About this position'}
+      {...card}
     />
   );
 }
