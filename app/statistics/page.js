@@ -29,8 +29,10 @@ export default function StatisticsPage() {
       lead="Every figure on this page is calculated live from TNR membership records."
       caveat={<>
         <b>About these figures.</b> They describe TNR’s registered members — not the population
-        of Roundu. District statistics such as population, literacy rate and tourism come from
-        official government sources and will be published separately as they are gathered.
+        of Roundu. For Roundu’s population see{' '}
+        <a href="/statistics/population" className="font-bold underline underline-offset-2">Population Statistics</a>{' '}
+        (2026 projections from the TNR Roundu GIS Atlas); literacy and tourism figures will be
+        published separately as they are gathered.
       </>}
       loading={loading} error={err}
       empty={!!d && d.total === 0}

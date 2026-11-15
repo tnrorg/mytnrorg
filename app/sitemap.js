@@ -45,6 +45,7 @@ const STATIC_ROUTES = [
   ['/statistics/education',         0.6, 'weekly'],
   ['/statistics/employment',        0.6, 'weekly'],
   ['/statistics/projects',          0.6, 'weekly'],
+  ['/statistics/population',        0.7, 'monthly'],
   ['/cec/apply',                    0.6, 'monthly'],
   ['/media/opinions',               0.8, 'weekly'],
   ['/media/news',                   0.9, 'daily'],

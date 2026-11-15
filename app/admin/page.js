@@ -41,6 +41,7 @@ import SecurityTab from '@/components/admin/SecurityTab';
 import ContactInboxTab from '@/components/admin/ContactInboxTab';
 import OpinionsTab from '@/components/admin/OpinionsTab';
 import EngagementTab from '@/components/admin/EngagementTab';
+import PopulationTab from '@/components/admin/PopulationTab';
 import TwoFactorSetup from '@/components/admin/TwoFactorSetup';
 // Loaded on demand, only after the SERVER confirms Super Admin.
 const CommitteeVoteTab = dynamicImport(() => import('@/components/admin/CommitteeVoteTab'), { ssr: false });
@@ -64,6 +65,8 @@ const TOP_TABS = [
   ['hero', 'Hero Slides', '🖼️', 'content'],
   ['messages', 'Home Messages', '💬', 'content'],
   ['projects', 'Projects', '🏗️', 'content'],
+  // Roundu population datasets for /statistics/population. Publishing needs a second admin.
+  ['population', 'Population Statistics', '👥', 'content'],
   ['institutions', 'Schools & Colleges', '🏫', 'content'],
   ['cec', 'CEC Recruitment', '📋', 'cec'],
   /* Next to CEC Recruitment because it is the same kind of work, but under the
@@ -316,6 +319,7 @@ export default function Admin() {
       {view === 'branding' && <BrandingTab toast={toast} />}
       {view === 'opinions' && <OpinionsTab toast={toast} />}
       {view === 'engagement' && <EngagementTab toast={toast} />}
+      {view === 'population' && <PopulationTab toast={toast} />}
       {view === 'inbox' && <ContactInboxTab toast={toast} />}
       {view === 'security' && <SecurityTab />}
       {view === 'projects' && <ProjectsTab toast={toast} />}

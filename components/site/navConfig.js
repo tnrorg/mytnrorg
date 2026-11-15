@@ -111,7 +111,7 @@ export const NAV = [
     live('Education Statistics', '/statistics/education'),
     live('Employment Statistics', '/statistics/employment'),
     live('Projects Statistics', '/statistics/projects'),
-    soon('Population', '/statistics/population'),
+    live('Population', '/statistics/population'),
     soon('Literacy Rate', '/statistics/literacy'),
     soon('Health Statistics', '/statistics/health'),
     soon('Tourism Statistics', '/statistics/tourism'),
