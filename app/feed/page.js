@@ -7,6 +7,7 @@ import SiteFooter from '@/components/site/SiteFooter';
 import { EmptyState } from '@/components/ui';
 import { COLORS, FONT } from '@/lib/design/tokens';
 import { FEED_TYPES, FEED_SOURCES, buildFeed } from '@/lib/feed';
+import FeedEngagement from '@/components/feed/FeedEngagement';
 
 /* ── TNR Feed ─────────────────────────────────────────────────────────────────
  *
@@ -125,7 +126,9 @@ function FeedCard({ it }) {
   const Icon = ICON[it.type] || Newspaper;
   return (
     <li>
-      <article className="tnr-pop group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-tnr-flat">
+      {/* tnr-pop--flat: the card still lifts on hover, but does not tilt —
+          a card someone is typing a comment into must hold still. */}
+      <article className="tnr-pop tnr-pop--flat group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-tnr-flat">
         <a href={it.href} className="block focus:outline-none">
           <div className="flex items-center gap-2 px-4 pt-4 text-[11.5px]">
             <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-extrabold uppercase tracking-wide"
@@ -142,7 +145,7 @@ function FeedCard({ it }) {
             </div>
           )}
 
-          <div className="px-4 pt-3 pb-4">
+          <div className="px-4 pt-3 pb-3">
             <h2 className="text-[17px] font-black leading-snug group-hover:underline" style={{ color: COLORS.green900 }}>
               {it.title}
             </h2>
@@ -155,6 +158,9 @@ function FeedCard({ it }) {
             </div>
           </div>
         </a>
+        {/* Like · Comment · Share — outside the link above, so its buttons are
+            not nested inside it. Same component for every kind of post. */}
+        <FeedEngagement item={it} />
       </article>
     </li>
   );

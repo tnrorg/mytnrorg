@@ -24,7 +24,8 @@ export default function OpportunityCard({ o, onView, ctaLabel = 'View Details', 
   const closed = state === 'closed';
 
   return (
-    <article className={`group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100
+    // id: the feed and shared links point straight at this card (#opportunity-…).
+    <article id={o?.id ? `opportunity-${o.id}` : undefined} className={`scroll-mt-28 group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100
       bg-white shadow-tnr-flat
       ${closed ? 'opacity-75' : 'tnr-pop'}`}>
 

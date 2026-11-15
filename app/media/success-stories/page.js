@@ -166,7 +166,9 @@ function StoryCard({ story, author }) {
   const featured = !!story.featured;
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl bg-white transition-shadow duration-300"
+    /* id: the feed and shared links point straight at this story (#story-…).
+       scroll-mt clears the sticky header when the page jumps here. */
+    <article id={`story-${story.id}`} className="scroll-mt-28 group relative flex flex-col overflow-hidden rounded-2xl bg-white transition-shadow duration-300"
       style={{
         boxShadow: featured
           ? `0 0 0 1.5px ${C.gold}, 0 10px 34px rgba(6,61,43,.13)`

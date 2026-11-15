@@ -40,6 +40,7 @@ import AreasTab from '@/components/admin/AreasTab';
 import SecurityTab from '@/components/admin/SecurityTab';
 import ContactInboxTab from '@/components/admin/ContactInboxTab';
 import OpinionsTab from '@/components/admin/OpinionsTab';
+import EngagementTab from '@/components/admin/EngagementTab';
 import TwoFactorSetup from '@/components/admin/TwoFactorSetup';
 // Loaded on demand, only after the SERVER confirms Super Admin.
 const CommitteeVoteTab = dynamicImport(() => import('@/components/admin/CommitteeVoteTab'), { ssr: false });
@@ -83,6 +84,10 @@ const TOP_TABS = [
    * it", and an office bearer working one queue should find the other beside
    * it rather than at the far end of the sidebar. */
   ['success-stories', 'Success Stories', '🎓', 'content'],
+  /* Reported comments and recent comments from the feed. Open to either the
+   * Opinions or the Website Content area; each comment is then limited to its
+   * own area by the server. */
+  ['engagement', 'Comments & Reports', '🛡️', ['opinions', 'content']],
   // Messages from the four public contact forms.
   ['inbox', 'Contact Inbox', '📨', 'inbox'],
   // Every admin's own account security, not a super-admin tool — a control
@@ -187,7 +192,9 @@ export default function Admin() {
    * While `scopes` is still null the server has not answered yet, so nothing
    * is filtered — a sidebar that flickers from full to restricted on every
    * load looks like a bug and invites people to reload until it "works". */
-  const can = (scope) => scope === null || scopes === null || scopes.includes(scope);
+  // A tab may name one area, or several (any one of them is enough).
+  const can = (scope) => scope === null || scopes === null
+    || (Array.isArray(scope) ? scope.some(x => scopes.includes(x)) : scopes.includes(scope));
   const allow = (list) => list.filter(t => can(t[3]));
 
   // Super-admin election tools join the group; anything else stays platform-level.
@@ -308,6 +315,7 @@ export default function Admin() {
       {view === 'announcements' && <AnnouncementsTab toast={toast} />}
       {view === 'branding' && <BrandingTab toast={toast} />}
       {view === 'opinions' && <OpinionsTab toast={toast} />}
+      {view === 'engagement' && <EngagementTab toast={toast} />}
       {view === 'inbox' && <ContactInboxTab toast={toast} />}
       {view === 'security' && <SecurityTab />}
       {view === 'projects' && <ProjectsTab toast={toast} />}
