@@ -5,6 +5,7 @@ import QrCode from '@/components/member/QrCode';
 import { printSheet } from '@/components/member/printSheet';
 import { mGet } from '@/components/member/memberApi';
 import { CERT_DEFAULTS, fillCertificate } from '@/lib/certificateDefaults';
+import EndorsementLetters from '@/components/member/EndorsementLetters';
 
 const G = '#063D2B', GR = '#0B6B4F', GOLD = '#D4A72C';
 const mont = { fontFamily: 'var(--font-mulish), Mulish, system-ui, sans-serif' };
@@ -110,6 +111,9 @@ export default function CertificatePage() {
           </div>
         </div>
       </div>
+
+      {/* Letters TNR has issued to this member (renders nothing until there is one). */}
+      <EndorsementLetters />
     </MemberShell>
   );
 }

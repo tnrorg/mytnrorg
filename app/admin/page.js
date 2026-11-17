@@ -42,6 +42,7 @@ import ContactInboxTab from '@/components/admin/ContactInboxTab';
 import OpinionsTab from '@/components/admin/OpinionsTab';
 import EngagementTab from '@/components/admin/EngagementTab';
 import PopulationTab from '@/components/admin/PopulationTab';
+import EndorsementsTab from '@/components/admin/EndorsementsTab';
 import TwoFactorSetup from '@/components/admin/TwoFactorSetup';
 // Loaded on demand, only after the SERVER confirms Super Admin.
 const CommitteeVoteTab = dynamicImport(() => import('@/components/admin/CommitteeVoteTab'), { ssr: false });
@@ -106,6 +107,11 @@ const ELECTION_TABS = [
 ];
 // Super-admin election tools that also belong inside the group.
 const ELECTION_SUPER = ['committee', 'voterdata'];
+/* Documents group — official letters issued in TNR's name. Its own area
+   ('documents'); approving additionally requires being a linked signatory. */
+const DOCUMENT_TABS = [
+  ['endorsements', 'Endorsement Letters', '📜', 'documents'],
+];
 // Membership module (separate from the election system).
 const MEMBERSHIP_TABS = [
   ['mapplications', 'Applications', '📝', 'membership'], ['mmembers', 'Members', '🪪', 'membership'],
@@ -205,8 +211,9 @@ export default function Admin() {
   const platformExtra = extraTabs.filter(t => !ELECTION_SUPER.includes(t[0]));
   const topTabs = allow(TOP_TABS);
   const membershipTabs = allow(MEMBERSHIP_TABS);
+  const documentTabs = allow(DOCUMENT_TABS);
   const electionTabs = [...allow(ELECTION_TABS), ...electionExtra];
-  const TABS = [...topTabs, ...electionTabs, ...membershipTabs, ...platformExtra];
+  const TABS = [...topTabs, ...electionTabs, ...membershipTabs, ...documentTabs, ...platformExtra];
   // An admin whose access is narrowed mid-session can be sitting on a tab they
   // no longer hold. Fall back to the first tab they do — which is always the
   // Dashboard — rather than rendering a panel the server will refuse.
@@ -274,6 +281,12 @@ export default function Admin() {
         {memOpen && membershipTabs.map(t => NavBtn(t, true))}
         </>}
 
+        {/* ── Documents group ── */}
+        {!!documentTabs.length && <>
+          <div className="hidden md:block px-3 pt-3 pb-1 text-[10.5px] font-bold uppercase tracking-widest text-tnr-cream/50">Documents</div>
+          {documentTabs.map(t => NavBtn(t, true))}
+        </>}
+
         {/* Platform-level tools (e.g. Admin Accounts) */}
         {!!platformExtra.length && <div className="hidden md:block h-px bg-tnr-line my-1" />}
         {platformExtra.map(t => NavBtn(t))}
@@ -320,6 +333,7 @@ export default function Admin() {
       {view === 'opinions' && <OpinionsTab toast={toast} />}
       {view === 'engagement' && <EngagementTab toast={toast} />}
       {view === 'population' && <PopulationTab toast={toast} />}
+      {view === 'endorsements' && <EndorsementsTab toast={toast} />}
       {view === 'inbox' && <ContactInboxTab toast={toast} />}
       {view === 'security' && <SecurityTab />}
       {view === 'projects' && <ProjectsTab toast={toast} />}
