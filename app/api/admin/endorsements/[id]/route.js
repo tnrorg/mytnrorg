@@ -17,14 +17,13 @@ export const maxDuration = 60;
  *   POST    { action, note }
  *             submit    draft/rejected → pending_approval   (checks must pass)
  *             withdraw  pending_approval → draft            (submitter or super admin)
- *             approve   pending_approval → approved → issued
- *                       ONLY the letter's own signatory, signed in as the admin
- *                       account linked to it, and never the author or the
- *                       submitter. Approval applies their signature, allocates
- *                       the reference, renders and stores the files and
- *                       notifies the member — see lib/endorsementsServer.js.
- *             reject    pending_approval → rejected   (signatory or super admin; note required)
- *             issue     approved → issued  (retry after a failed issuance)
+ *             approve   pending_approval → approved → issued   SUPER ADMIN ONLY.
+ *                       Applies the chosen signatory's uploaded signature,
+ *                       allocates the reference, generates the QR code, renders
+ *                       and stores the PDF/JPG and notifies the member — see
+ *                       lib/endorsementsServer.js.
+ *             reject    pending_approval → rejected   (super admin; note required)
+ *             issue     approved → issued  (super admin; retry after a failed issuance)
  *             revoke    issued → revoked   (super admin; reason required)
  *             reissue   issued → a NEW draft linked to this one; when that is
  *                       issued, this one is revoked as "Replaced by …"
@@ -48,23 +47,21 @@ async function loadAll(sb, id) {
   return { letter, member, signatory, files: files.data || [], log: log.data || [] };
 }
 
-function permissions(admin, l, signatory) {
+function permissions(admin, l) {
+  // TNR policy: letters are approved, signed and issued by a SUPER ADMIN only.
+  // Other admins (including office bearers with the Documents area) prepare
+  // and submit drafts; they cannot approve, reject, issue or revoke.
   const sup = isSuperAdmin(admin);
   const me = admin?.sub || null;
-  const isSignatory = !!(signatory?.active && signatory.admin_user_id && me && signatory.admin_user_id === me);
-  const author = !!me && (l.created_by === me || l.submitted_by === me);
   return {
     canEdit: EDITABLE.includes(l.status),
     canSubmit: EDITABLE.includes(l.status),
     canDelete: EDITABLE.includes(l.status) && !l.reference_no,
     canWithdraw: l.status === 'pending_approval' && (sup || (me && l.submitted_by === me)),
-    canApprove: l.status === 'pending_approval' && isSignatory && !author,
-    approveBlockedReason: l.status !== 'pending_approval' ? null
-      : !signatory?.admin_user_id ? 'The chosen signatory is not linked to an admin account yet (super admin: Templates & Signatories).'
-      : !isSignatory ? `Only ${signatory.display_name}, signed in to their own linked account, can approve this letter.`
-      : author ? 'You prepared or submitted this letter, so you cannot also approve it.' : null,
-    canReject: l.status === 'pending_approval' && (isSignatory || sup),
-    canIssue: l.status === 'approved' && (isSignatory || sup),
+    canApprove: l.status === 'pending_approval' && sup,
+    approveBlockedReason: l.status === 'pending_approval' && !sup ? 'Only a super admin can approve and issue letters.' : null,
+    canReject: l.status === 'pending_approval' && sup,
+    canIssue: l.status === 'approved' && sup,
     canRevoke: l.status === 'issued' && sup,
     canReissue: l.status === 'issued',
     isSuper: sup,
@@ -82,7 +79,7 @@ export async function GET(req, { params }) {
   return ok({
     letter, member: r.member, signatory: r.signatory, files: r.files, log: r.log,
     check: validateLetter(r.letter, r.member),
-    me: permissions(admin, r.letter, r.signatory),
+    me: permissions(admin, r.letter),
     signatureSource: r.signatory ? await signatureSource(sb, r.signatory) : null,
   });
 }
@@ -157,7 +154,7 @@ export async function PATCH(req, { params }) {
   const after = await loadAll(sb, id);
   const { layout_snapshot, verify_token_hash, ...letter } = after.letter;
   return ok({ letter, member: after.member, signatory: after.signatory, files: after.files, log: after.log,
-    check: validateLetter(after.letter, after.member), me: permissions(admin, after.letter, after.signatory), message: 'Saved.' });
+    check: validateLetter(after.letter, after.member), me: permissions(admin, after.letter), message: 'Saved.' });
 }
 
 export async function POST(req, { params }) {
@@ -171,7 +168,7 @@ export async function POST(req, { params }) {
   const r = await loadAll(sb, id);
   if (r.error) return fail('NOT_FOUND', 404, { message: 'Letter not found.' });
   const l = r.letter;
-  const me = permissions(admin, l, r.signatory);
+  const me = permissions(admin, l);
   const who = admin.username || 'admin';
   const now = new Date().toISOString();
   const wrong = () => fail('WRONG_STATUS', 409, { message: `This letter is ${STATUSES[l.status]?.label.toLowerCase()}; that action does not apply.` });
@@ -186,7 +183,7 @@ export async function POST(req, { params }) {
     }).eq('id', id).in('status', EDITABLE);
     if (error) return fail('FAILED', 400, { message: error.message });
     await audit(sb, id, 'submitted', admin, { from: l.status, to: 'pending_approval', meta: { note } });
-    message = `Submitted. ${r.signatory?.display_name || 'The signatory'} must approve it before it is issued.`;
+    message = 'Submitted. A super admin must approve it before it is issued.';
   } else if (action === 'withdraw') {
     if (!me.canWithdraw) return l.status === 'pending_approval' ? fail('FORBIDDEN', 403, { message: 'Only the administrator who submitted it, or a super admin, can withdraw it.' }) : wrong();
     const { error } = await sb.from('endorsement_letters').update({ status: 'draft' }).eq('id', id).eq('status', 'pending_approval');
@@ -195,27 +192,28 @@ export async function POST(req, { params }) {
     message = 'Withdrawn to draft.';
   } else if (action === 'approve') {
     if (l.status !== 'pending_approval') return wrong();
-    if (!me.canApprove) return fail('NOT_SIGNATORY', 403, { message: me.approveBlockedReason || 'You cannot approve this letter.' });
+    if (!me.canApprove) return fail('SUPER_ONLY', 403, { message: me.approveBlockedReason || 'Only a super admin can approve letters.' });
+    if (!r.signatory?.active) return fail('NO_SIGNATORY', 409, { message: 'Choose an active signatory (whose name and signature are printed) before approving.' });
     const v = validateLetter(l, r.member);
     if (!v.ok) return fail('INVALID', 422, { message: 'This letter no longer passes the checks:', errors: v.errors });
     const { data: upd, error } = await sb.from('endorsement_letters').update({
-      status: 'approved', approved_by: admin.sub, approved_by_name: r.signatory.display_name,
+      status: 'approved', approved_by: admin.sub || null, approved_by_name: who,
       approved_at: now, reviewed_by: admin.sub, reviewed_by_name: who, reviewed_at: now, review_note: note,
     }).eq('id', id).eq('status', 'pending_approval').select('id');
     if (error) return fail('FAILED', 400, { message: error.message });
     if (!upd?.length) return fail('CONFLICT', 409, { message: 'This letter changed while you were reviewing it. Reload.' });
-    await audit(sb, id, 'approved', admin, { from: 'pending_approval', to: 'approved', meta: { signatory: r.signatory.display_name, note } });
+    await audit(sb, id, 'approved', admin, { from: 'pending_approval', to: 'approved', meta: { signed_as: r.signatory.display_name, note } });
     const out = await issueLetter(sb, id, admin);
     if (!out.ok) return fail('ISSUE_FAILED', out.status || 500, { message: `Approved, but ${out.message}`, errors: out.errors });
     await logAudit({ action: 'ENDORSEMENT_ISSUED', actor: who, details: `${out.letter.reference_no} for ${r.member?.membership_id}`, ip: clientIp(req) });
     message = `Approved and issued as ${out.letter.reference_no}. The member has been notified.`;
   } else if (action === 'issue') {
-    if (!me.canIssue) return l.status === 'approved' ? fail('FORBIDDEN', 403, { message: 'Only the signatory or a super admin can retry issuance.' }) : wrong();
+    if (!me.canIssue) return l.status === 'approved' ? fail('FORBIDDEN', 403, { message: 'Only a super admin can retry issuance.' }) : wrong();
     const out = await issueLetter(sb, id, admin);
     if (!out.ok) return fail('ISSUE_FAILED', out.status || 500, { message: out.message, errors: out.errors });
     message = out.already ? `Already issued as ${out.letter.reference_no}.` : `Issued as ${out.letter.reference_no}.`;
   } else if (action === 'reject') {
-    if (!me.canReject) return l.status === 'pending_approval' ? fail('FORBIDDEN', 403, { message: 'Only the signatory or a super admin can reject this letter.' }) : wrong();
+    if (!me.canReject) return l.status === 'pending_approval' ? fail('FORBIDDEN', 403, { message: 'Only a super admin can reject this letter.' }) : wrong();
     if (!note) return fail('NOTE_REQUIRED', 400, { message: 'Say why it is being rejected, so it can be corrected.' });
     const { error } = await sb.from('endorsement_letters').update({
       status: 'rejected', reviewed_by: admin.sub || null, reviewed_by_name: who, reviewed_at: now, review_note: note,
@@ -260,7 +258,7 @@ export async function POST(req, { params }) {
   const after = await loadAll(sb, id);
   const { layout_snapshot, verify_token_hash, ...letter } = after.letter;
   return ok({ letter, member: after.member, signatory: after.signatory, files: after.files, log: after.log,
-    check: validateLetter(after.letter, after.member), me: permissions(admin, after.letter, after.signatory), message });
+    check: validateLetter(after.letter, after.member), me: permissions(admin, after.letter), message });
 }
 
 export async function DELETE(req, { params }) {

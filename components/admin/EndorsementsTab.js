@@ -6,6 +6,61 @@ import {
   fmtDate, fileName, relationFor,
 } from '@/lib/endorsements';
 import { modelToSvg, layoutToSvg, layoutToJpg, saveBlob } from '@/components/documents/letterClient';
+import { qrMatrix } from '@/lib/documents/qrMatrix';
+
+// The pale "SAMPLE" code in a draft preview. It points at a page that verifies
+// nothing; the real code is generated from a fresh secret token on approval.
+const SAMPLE_QR = qrMatrix('https://www.mytnr.org/verify/document/sample');
+
+/* Upload / replace a signatory's signature. Reads the file in the browser and
+   sends it as a data URL; the server checks the type (PNG/JPEG) and size
+   (≤ 2 MB) and stores it. A transparent PNG looks best on the letter. */
+function SignatureUpload({ signatory, fallback, onSaved, toast, compact, readOnly }) {
+  const [file, setFile] = useState(null);   // { data, name }
+  const [busy, setBusy] = useState(false);
+  const current = signatory?.signature_url || fallback || '/signature.png';
+  const pick = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    if (!/^image\/(png|jpeg)$/.test(f.type)) { toast?.('Choose a PNG or JPG image of the signature.', 'err'); return; }
+    if (f.size > 2 * 1024 * 1024) { toast?.('The signature image must be under 2 MB.', 'err'); return; }
+    const fr = new FileReader();
+    fr.onload = () => setFile({ data: fr.result, name: f.name });
+    fr.readAsDataURL(f);
+  };
+  const save = async () => {
+    if (!file || !signatory) return;
+    setBusy(true);
+    const r = await aPost('/api/admin/endorsements/signatories', {
+      id: signatory.id, display_name: signatory.display_name, title: signatory.title,
+      org_line: signatory.org_line, active: signatory.active !== false, signature_data: file.data,
+    });
+    setBusy(false);
+    if (!r?.ok) { toast?.(r?.message || 'Could not upload the signature.', 'err'); return; }
+    setFile(null); toast?.('Signature uploaded.'); onSaved?.(r.signatory);
+  };
+  return (
+    <div className={`flex flex-wrap items-center gap-3 ${compact ? '' : 'rounded-xl p-3'}`} style={compact ? undefined : { background: '#F8FAF8' }}>
+      <div className="grid place-items-center w-36 h-16 rounded-lg border bg-white overflow-hidden" style={{ borderColor: C.line }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={file?.data || current} alt={`Signature of ${signatory?.display_name || 'the signatory'}`} className="max-h-14 max-w-[8.5rem] object-contain" />
+      </div>
+      <div className="text-[12px] flex-1 min-w-[160px]" style={{ color: C.muted }}>
+        {file ? <>New signature <b style={{ color: C.ink }}>{file.name}</b> — not saved yet.</>
+          : signatory?.signature_url ? 'Uploaded signature.' : 'No signature uploaded — the Membership Certificate’s signature is used.'}
+      </div>
+      {!readOnly && <label className={`${btn} cursor-pointer`} style={{ background: '#F1F4F2', color: C.deep }}>
+        {signatory?.signature_url ? 'Replace signature' : 'Upload signature'}
+        <input type="file" accept="image/png,image/jpeg" className="sr-only" onChange={pick} />
+      </label>}
+      {file && <>
+        <button type="button" className={btn} style={{ background: C.green, color: '#fff' }} disabled={busy} onClick={save}>{busy ? 'Uploading…' : 'Save signature'}</button>
+        <button type="button" className={btn} style={{ color: C.deep }} onClick={() => setFile(null)}>Cancel</button>
+      </>}
+    </div>
+  );
+}
 
 /* Documents → Endorsement Letters.
  *
@@ -13,10 +68,13 @@ import { modelToSvg, layoutToSvg, layoutToJpg, saveBlob } from '@/components/doc
  * · Templates & Signatories · Verification & Audit.
  *
  * Everything this screen shows comes from the server, and every action is
- * re-checked there: who may approve (only the letter's own signatory, signed
- * in to their linked account, and never its author), what may change (nothing
- * once submitted), what reaches the member (only an issued letter). The
- * buttons here simply follow the permissions the server reports.
+ * re-checked there: who may approve (a SUPER ADMIN only), what may change
+ * (nothing once submitted), what reaches the member (only an issued letter).
+ * The buttons here simply follow the permissions the server reports.
+ *
+ * The signature printed on a letter is the chosen signatory's UPLOADED
+ * signature (Templates & Signatories, or the Signature card in a letter);
+ * without one, the Membership Certificate's signature is used.
  */
 
 const C = { deep: '#0A3D2C', green: '#176B49', gold: '#C89A2B', ink: '#15231D', muted: '#5A6660', line: '#E7EAE8' };
@@ -310,6 +368,8 @@ function Editor({ id, toast, onClose, onOpen }) {
   const [form, setForm] = useState(null);
   const [templates, setTemplates] = useState([]);
   const [sigs, setSigs] = useState([]);
+  const [certSig, setCertSig] = useState('/signature.png');
+  const [isSuper, setIsSuper] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState('');
   const [problems, setProblems] = useState(null);
@@ -332,6 +392,7 @@ function Editor({ id, toast, onClose, onOpen }) {
     const [r, t, s] = await Promise.all([aGet(`/api/admin/endorsements/${id}`), aGet('/api/admin/endorsements/templates'), aGet('/api/admin/endorsements/signatories')]);
     if (!r?.ok) { toast?.(r?.message || 'Could not open the letter.', 'err'); onClose(); return; }
     adopt(r); setTemplates(t?.templates || []); setSigs(s?.signatories || []);
+    setCertSig(s?.certificateSignature || '/signature.png'); setIsSuper(!!s?.isSuper);
   }, [id, toast, onClose]);
   useEffect(() => { load(); }, [load]);
 
@@ -366,7 +427,7 @@ function Editor({ id, toast, onClose, onOpen }) {
       }
       const model = letterModel({
         letter: { ...l, ...form, ...text }, member: d.member || {},
-        signatory: signatory ? { ...signatory, signature: false } : null, issued: false, title: tpl?.title,
+        signatory: signatory ? { ...signatory, signature: false } : null, issued: false, title: tpl?.title, qrSample: SAMPLE_QR,
       });
       const out = await modelToSvg(model, { logo: LOGO }, { logo: { w: 512, h: 512 } });
       if (!off) setPreview(out);
@@ -392,7 +453,7 @@ function Editor({ id, toast, onClose, onOpen }) {
     if (action === 'reject') { note = window.prompt('Why is it being rejected? (shown to the author)') || ''; if (!note.trim()) return; }
     if (action === 'revoke') { note = window.prompt(`Reason for revoking ${l.reference_no}? (shown on the verification page)`) || ''; if (note.trim().length < 5) return; }
     if (action === 'reissue') { note = window.prompt('What is being corrected? (kept with the record)') || ''; }
-    if (action === 'approve' && !window.confirm(`Approve and issue this letter as ${signatory?.display_name}?\n\nYour signature will be applied, a reference allocated, the PDF and JPG generated and the member notified. This cannot be undone — an issued letter can only be revoked.`)) return;
+    if (action === 'approve' && !window.confirm(`Approve and issue this letter?\n\n${signatory?.display_name}'s signature will be applied, a reference and QR code generated, the PDF and JPG created and the member notified. This cannot be undone — an issued letter can only be revoked.`)) return;
     if (dirty && action === 'submit' && !(await save())) return;
     setBusy(action); setProblems(null);
     const r = await aPost(`/api/admin/endorsements/${id}`, { action, note });
@@ -451,6 +512,20 @@ function Editor({ id, toast, onClose, onOpen }) {
             ) : <p className="mt-2 text-[13px]" style={{ color: TONE.red.fg }}>This member record no longer exists{l.member_snapshot ? ` (issued to ${l.member_snapshot.full_name}, ${l.member_snapshot.membership_id})` : ''}.</p>}
           </section>
 
+          {!issuedLike && (
+            <section className="rounded-2xl border bg-white p-4 space-y-2" style={{ borderColor: C.line }}>
+              <h3 className="text-[14px] font-black" style={{ color: C.deep }}>Signature to be applied</h3>
+              <p className="text-[12px]" style={{ color: C.muted }}>
+                {signatory ? `${signatory.display_name}, ${signatory.title}. Applied only when a super admin approves; the draft preview shows a placeholder.` : 'Choose the authorised signatory below.'}
+              </p>
+              {signatory && (isSuper
+                ? <SignatureUpload signatory={signatory} fallback={certSig} toast={toast}
+                    onSaved={(sNew) => setSigs(list => list.map(x => (x.id === sNew.id ? sNew : x)))} />
+                : <SignatureUpload signatory={signatory} fallback={certSig} compact readOnly toast={toast} />)}
+              {!isSuper && <p className="text-[11.5px]" style={{ color: C.muted }}>Only a super admin can upload or replace a signature.</p>}
+            </section>
+          )}
+
           <fieldset disabled={!editable} className="rounded-2xl border bg-white p-4 space-y-3" style={{ borderColor: C.line }}>
             <h3 className="text-[14px] font-black" style={{ color: C.deep }}>Letter</h3>
             <div className="grid sm:grid-cols-2 gap-3">
@@ -471,7 +546,7 @@ function Editor({ id, toast, onClose, onOpen }) {
               <L label="Authorised signatory" wide>
                 <select className={input} style={{ borderColor: C.line }} value={form.signatory_id} onChange={set('signatory_id')}>
                   <option value="">— choose —</option>
-                  {sigs.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.display_name}, {s.title}{s.admin_user_id ? '' : ' (not linked yet)'}</option>)}
+                  {sigs.filter(s => s.active).map(s => <option key={s.id} value={s.id}>{s.display_name}, {s.title}{s.signature_url ? '' : ' (certificate signature)'}</option>)}
                 </select>
               </L>
             </div>
@@ -539,7 +614,7 @@ function Editor({ id, toast, onClose, onOpen }) {
         <div className="space-y-3 xl:sticky xl:top-3">
           <div className="flex items-center justify-between">
             <h3 className="text-[14px] font-black" style={{ color: C.deep }}>{issuedLike ? 'Issued document' : 'Live preview — A4 landscape'}</h3>
-            <span className="text-[12px]" style={{ color: C.muted }}>{preview.pages > 1 ? `${preview.pages} pages` : '1 page'}{!issuedLike ? ' · signature, QR and reference are added on approval' : ''}</span>
+            <span className="text-[12px]" style={{ color: C.muted }}>{preview.pages > 1 ? `${preview.pages} pages` : '1 page'}{!issuedLike ? ' · the real QR code, reference and signature are added when a super admin approves' : ''}</span>
           </div>
           <div className="rounded-2xl border bg-[#E9ECEA] p-2 sm:p-3 overflow-hidden" style={{ borderColor: C.line }}>
             {preview.svg
@@ -560,7 +635,8 @@ function Editor({ id, toast, onClose, onOpen }) {
         {editable && <button type="button" className={btn} style={{ background: C.deep, color: '#fff' }} disabled={!!busy} onClick={save}>{busy === 'save' ? 'Saving…' : dirty ? 'Save draft' : 'Saved'}</button>}
         {d.me.canSubmit && <button type="button" className={btn} style={{ background: C.green, color: '#fff' }} disabled={!!busy || !check?.ok} title={check?.ok ? '' : 'Fix the problems under Checks'} onClick={() => act('submit')}>Submit for approval</button>}
         {d.me.canWithdraw && <button type="button" className={btn} style={{ background: '#F1F4F2', color: C.deep }} disabled={!!busy} onClick={() => act('withdraw')}>Withdraw to draft</button>}
-        {l.status === 'pending_approval' && <button type="button" className={btn} style={{ background: C.green, color: '#fff' }} disabled={!!busy || !d.me.canApprove} title={d.me.approveBlockedReason || ''} onClick={() => act('approve')}>{busy === 'approve' ? 'Issuing…' : 'Approve, sign & issue'}</button>}
+        {l.status === 'pending_approval' && d.me.canApprove && <button type="button" className={btn} style={{ background: C.green, color: '#fff' }} disabled={!!busy} onClick={() => act('approve')}>{busy === 'approve' ? 'Issuing…' : 'Approve, sign & issue'}</button>}
+        {l.status === 'pending_approval' && !d.me.canApprove && <span className="text-[12.5px]" style={{ color: C.muted }}>Awaiting a super admin’s approval.</span>}
         {d.me.canReject && <button type="button" className={btn} style={{ background: TONE.red.bg, color: TONE.red.fg }} disabled={!!busy} onClick={() => act('reject')}>Reject…</button>}
         {d.me.canIssue && <button type="button" className={btn} style={{ background: C.green, color: '#fff' }} disabled={!!busy} onClick={() => act('issue')}>{busy === 'issue' ? 'Issuing…' : 'Retry issuance'}</button>}
         {d.me.canReissue && <button type="button" className={btn} style={{ background: '#F1F4F2', color: C.deep }} disabled={!!busy} onClick={() => act('reissue')}>Reissue with corrections…</button>}
@@ -608,38 +684,36 @@ function Templates({ toast }) {
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border bg-white p-5" style={{ borderColor: C.line }}>
-        <h3 className="text-[15px] font-black" style={{ color: C.deep }}>Authorised signatories</h3>
-        <p className="text-[12.5px]" style={{ color: C.muted }}>Only a signatory, signed in to the admin account linked here, can approve a letter that names them — and never one they prepared or submitted. {isSuper ? '' : 'Only a super admin can change this list.'}</p>
-        <ul className="mt-3 divide-y" style={{ borderColor: C.line }}>
+        <h3 className="text-[15px] font-black" style={{ color: C.deep }}>Signatories & signatures</h3>
+        <p className="text-[12.5px]" style={{ color: C.muted }}>
+          The name, title and signature printed on a letter. Letters are approved and issued by a super admin only; the chosen
+          signatory’s uploaded signature is applied at that moment. {isSuper ? '' : 'Only a super admin can change this.'}
+        </p>
+        <ul className="mt-3 space-y-3">
           {sg?.signatories.map(s => (
-            <li key={s.id} className="py-2.5 flex flex-wrap items-center gap-2 text-[13px]">
-              <b style={{ color: C.ink }}>{s.display_name}</b><span style={{ color: C.muted }}>{s.title} · {s.org_line}</span>
-              <span className="rounded-md px-1.5 py-0.5 text-[11px] font-bold" style={s.admin_user_id ? { background: TONE.green.bg, color: TONE.green.fg } : { background: TONE.amber.bg, color: TONE.amber.fg }}>
-                {s.admin_user_id ? `linked to ${sg.admins.find(a => a.id === s.admin_user_id)?.username || 'an admin account'}` : 'not linked — cannot approve'}
-              </span>
-              {!s.active && <span className="rounded-md px-1.5 py-0.5 text-[11px] font-bold" style={{ background: '#F1F4F2' }}>inactive</span>}
-              <span className="text-[11.5px]" style={{ color: C.muted }}>{s.signature_url ? 'own signature image' : 'uses the Membership Certificate signature'}</span>
-              {isSuper && <button type="button" className="ml-auto font-bold underline" style={{ color: C.green }} onClick={() => setSEdit({ ...s })}>Edit</button>}
+            <li key={s.id} className="rounded-xl border p-3" style={{ borderColor: C.line }}>
+              <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                <b style={{ color: C.ink }}>{s.display_name}</b><span style={{ color: C.muted }}>{s.title} · {s.org_line}</span>
+                {!s.active && <span className="rounded-md px-1.5 py-0.5 text-[11px] font-bold" style={{ background: '#F1F4F2' }}>inactive</span>}
+                {isSuper && <button type="button" className="ml-auto font-bold underline" style={{ color: C.green }} onClick={() => setSEdit({ ...s })}>Edit name / title</button>}
+              </div>
+              <div className="mt-2">
+                {isSuper
+                  ? <SignatureUpload signatory={s} fallback={sg.certificateSignature} toast={toast} onSaved={load} />
+                  : <SignatureUpload signatory={s} fallback={sg.certificateSignature} compact readOnly toast={toast} />}
+              </div>
             </li>
           ))}
         </ul>
-        {isSuper && !sEdit && <button type="button" className={`${btn} mt-3`} style={{ background: '#F1F4F2', color: C.deep }} onClick={() => setSEdit({ display_name: '', title: '', org_line: 'Tehreek-e-Nojawanan Roundu (TNR)', signature_url: '', admin_user_id: '', active: true })}>+ Add signatory</button>}
+        {isSuper && !sEdit && <button type="button" className={`${btn} mt-3`} style={{ background: '#F1F4F2', color: C.deep }} onClick={() => setSEdit({ display_name: '', title: '', org_line: 'Tehreek-e-Nojawanan Roundu (TNR)', active: true })}>+ Add signatory</button>}
         {sEdit && (
-          <div className="mt-3 grid sm:grid-cols-2 gap-3 rounded-xl p-3" style={{ background: '#F8FAF8' }}>
+          <div className="mt-3 grid sm:grid-cols-3 gap-3 rounded-xl p-3" style={{ background: '#F8FAF8' }}>
             <L label="Name as printed"><input className={input} style={{ borderColor: C.line }} value={sEdit.display_name} onChange={e => setSEdit(s => ({ ...s, display_name: e.target.value }))} /></L>
             <L label="Title"><input className={input} style={{ borderColor: C.line }} value={sEdit.title} onChange={e => setSEdit(s => ({ ...s, title: e.target.value }))} /></L>
             <L label="Organisation line"><input className={input} style={{ borderColor: C.line }} value={sEdit.org_line} onChange={e => setSEdit(s => ({ ...s, org_line: e.target.value }))} /></L>
-            <L label="Linked admin account">
-              <select className={input} style={{ borderColor: C.line }} value={sEdit.admin_user_id || ''} onChange={e => setSEdit(s => ({ ...s, admin_user_id: e.target.value }))}>
-                <option value="">— not linked —</option>
-                {sg.admins.map(a => <option key={a.id} value={a.id}>{a.username}{a.full_name ? ` (${a.full_name})` : ''}</option>)}
-              </select>
-            </L>
-            <L label="Approved signature image URL (optional)" hint="https:// link to the approved signature PNG. Empty = the Membership Certificate’s signature." wide>
-              <input className={input} style={{ borderColor: C.line }} value={sEdit.signature_url || ''} onChange={e => setSEdit(s => ({ ...s, signature_url: e.target.value }))} />
-            </L>
             <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={sEdit.active !== false} onChange={e => setSEdit(s => ({ ...s, active: e.target.checked }))} />Active</label>
-            <div className="flex gap-2 sm:col-span-2">
+            <p className="sm:col-span-3 text-[11.5px]" style={{ color: C.muted }}>Save, then upload the signature on the signatory’s card.</p>
+            <div className="flex gap-2 sm:col-span-3">
               <button type="button" className={btn} style={{ background: C.green, color: '#fff' }} onClick={saveSig}>Save signatory</button>
               <button type="button" className={btn} style={{ background: '#fff', color: C.deep }} onClick={() => setSEdit(null)}>Cancel</button>
             </div>
