@@ -1,7 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabaseServer';
 import { requireAdmin, isSuperAdmin } from '@/lib/guard';
 import { ok, fail, readJson } from '@/lib/api';
-import { audit } from '@/lib/endorsementsServer';
+import { audit, contactSource } from '@/lib/endorsementsServer';
 import { uploadDataUrl } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +27,8 @@ export async function GET(req) {
     const { data: cs } = await sb.from('certificate_settings').select('signature_url').eq('id', 1).maybeSingle();
     if (cs?.signature_url) fallback = cs.signature_url;
   } catch { /* default */ }
-  return ok({ signatories: data || [], certificateSignature: fallback, isSuper: isSuperAdmin(admin) });
+  const contact = await contactSource(sb);
+  return ok({ signatories: data || [], certificateSignature: fallback, contact, isSuper: isSuperAdmin(admin) });
 }
 
 export async function POST(req) {

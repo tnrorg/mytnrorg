@@ -1227,3 +1227,34 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .tnr-fe-ico, .tnr-fe-btn, .tnr-fe-panel, .tnr-fe-menu { animation: none !important; transition: none !important; }
 }
+
+/* ── Documents screens (Endorsement Letters, TNR Files, Certificate Template)
+ *
+ * Plain black-on-white form fields. The app root is `color-scheme: dark`,
+ * so a field with no explicit colours came out as a dark-grey box with grey
+ * text on the white page (and inside the green cards). These screens are
+ * paperwork, so every field reads as a white box with black text, and the
+ * browser's own widgets (date picker, select arrow) are drawn light too.
+ * Checkboxes, radios, colour and file inputs keep their native look.
+ */
+.tnr-doc-light.tnr-doc-light.tnr-doc-light { color-scheme: light; }
+.tnr-doc-light.tnr-doc-light.tnr-doc-light input:not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']),
+.tnr-doc-light.tnr-doc-light.tnr-doc-light textarea,
+.tnr-doc-light.tnr-doc-light.tnr-doc-light select {
+  background-color: #FFFFFF;
+  color: #111111;
+  -webkit-text-fill-color: #111111;
+  border-color: #D1D5DB;
+}
+.tnr-doc-light.tnr-doc-light.tnr-doc-light input::placeholder,
+.tnr-doc-light.tnr-doc-light.tnr-doc-light textarea::placeholder { color: #6B7280; -webkit-text-fill-color: #6B7280; opacity: 1; }
+.tnr-doc-light.tnr-doc-light.tnr-doc-light option { background-color: #FFFFFF; color: #111111; }
+.tnr-doc-light.tnr-doc-light.tnr-doc-light input:disabled,
+.tnr-doc-light.tnr-doc-light.tnr-doc-light textarea:disabled,
+.tnr-doc-light.tnr-doc-light.tnr-doc-light select:disabled { background-color: #F3F4F6; color: #4B5563; -webkit-text-fill-color: #4B5563; }
+.tnr-doc-light.tnr-doc-light.tnr-doc-light input:focus,
+.tnr-doc-light.tnr-doc-light.tnr-doc-light textarea:focus,
+.tnr-doc-light.tnr-doc-light.tnr-doc-light select:focus { border-color: #C89A2B; }
+/* White buttons inside the green cards (e.g. "Choose file") keep dark text —
+   the green-card rule otherwise paints every <label> cream. */
+.tnr-doc-light.tnr-doc-light.tnr-doc-light label[class*="bg-white"] { color: #111111; }

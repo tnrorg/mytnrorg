@@ -4,8 +4,9 @@ import MemberShell from '@/components/member/MemberShell';
 import QrCode from '@/components/member/QrCode';
 import { printSheet } from '@/components/member/printSheet';
 import { mGet } from '@/components/member/memberApi';
-import { CERT_DEFAULTS, fillCertificate } from '@/lib/certificateDefaults';
+import { CERT_DEFAULTS, CONTACT_RED, fillCertificate } from '@/lib/certificateDefaults';
 import EndorsementLetters from '@/components/member/EndorsementLetters';
+import ContactLine from '@/components/documents/ContactLine';
 
 const G = '#063D2B', GR = '#0B6B4F', GOLD = '#D4A72C';
 const mont = { fontFamily: 'var(--font-mulish), Mulish, system-ui, sans-serif' };
@@ -58,11 +59,13 @@ export default function CertificatePage() {
         <div className="origin-top-left scale-[0.55] sm:scale-75 lg:scale-100">
           {/* A4 landscape certificate */}
           <div id="cert-sheet" className="bg-white shadow-xl relative"
-            style={{ width: '297mm', height: '210mm', padding: '18mm', ...mont, color: '#111' }}>
+            style={{ width: '297mm', height: '210mm', padding: s.show_contact !== false ? '18mm 18mm 25mm' : '18mm', ...mont, color: '#111' }}>
             {s.show_border !== false && <>
               <div className="absolute inset-[8mm] pointer-events-none" style={{ border: `2px solid ${GOLD_A}` }} />
               <div className="absolute inset-[10mm] pointer-events-none" style={{ border: `1px solid ${GR}44` }} />
             </>}
+            {/* Website · email along the bottom (Admin → Certificate Template). */}
+            <ContactLine website={s.contact_website} email={s.contact_email} show={s.show_contact} gold={GOLD_A} />
 
             <div className="relative h-full flex flex-col items-center text-center">
               <img src={s.logo_url || '/tnr-logo.png'} alt="" className="w-[22mm] h-[22mm] object-contain"
@@ -91,7 +94,7 @@ export default function CertificatePage() {
                     <QrCode value={verifyUrl} size={80} />
                     <div className="text-[7pt] text-gray-400 mt-1">{s.scan_label}</div>
                   </>}
-                  <div className="text-[7pt] font-mono text-gray-500">{c.certificate_no}</div>
+                  <div className="text-[7.5pt] font-mono font-bold" style={{ color: CONTACT_RED }}>{c.certificate_no}</div>
                 </div>
                 <div className="text-center text-[9pt] text-gray-500">
                   <div>{s.issued_label}</div>

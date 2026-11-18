@@ -93,7 +93,8 @@ export async function GET(req) {
     const { data: cs } = await sb.from('certificate_settings').select('*').eq('id', 1).maybeSingle();
     if (cs) {
       for (const [k, v] of Object.entries(cs)) {
-        if (v !== null && v !== undefined && v !== '') settings[k] = v;
+        // An emptied website/email field means "leave it off", not "use the default".
+        if (v !== null && v !== undefined && (v !== '' || k.startsWith('contact_'))) settings[k] = v;
       }
     }
   } catch { /* defaults already in place */ }

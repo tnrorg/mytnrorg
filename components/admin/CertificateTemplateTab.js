@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { aGet, aPatch } from './adminApi';
 import { Card, Field } from './ui';
 import MediaUpload from './MediaUpload';
-import { CERT_DEFAULTS, CERT_TOKENS, fillCertificate } from '@/lib/certificateDefaults';
+import { CERT_DEFAULTS, CERT_TOKENS, CONTACT_RED, fillCertificate } from '@/lib/certificateDefaults';
+import ContactLine from '@/components/documents/ContactLine';
 
 /**
  * Membership certificate template — same shape as the Card Template screen.
@@ -41,7 +42,7 @@ export default function CertificateTemplateTab({ toast }) {
     const r = await aPatch('/api/admin/certificate-settings', f);
     setBusy(false);
     if (!r.ok) return toast(r.message || r.hint || 'Could not save.', 'err');
-    toast('Certificate template saved.');
+    toast(r.warning || 'Certificate template saved.', r.warning ? 'err' : undefined);
     load();
   }
 
@@ -51,7 +52,7 @@ export default function CertificateTemplateTab({ toast }) {
   const GREEN = f.accent_green || CERT_DEFAULTS.accent_green;
 
   return (
-    <div className="space-y-5 max-w-5xl">
+    <div className="tnr-doc-light space-y-5 max-w-5xl">
 
       <Card>
         <h3 className="font-black text-tnr-cream mb-1">Masthead</h3>
@@ -128,6 +129,26 @@ export default function CertificateTemplateTab({ toast }) {
       </Card>
 
       <Card>
+        <h3 className="font-black text-tnr-cream mb-1">Contact line</h3>
+        <p className="text-sm text-tnr-cream/60">
+          Shown in red along the bottom of the Membership Certificate and of every newly issued
+          Endorsement Letter. Letters issued earlier keep the design they were issued with.
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 mt-3">
+          <Field label="Website">
+            <input className="input" value={f.contact_website || ''} onChange={set('contact_website')} maxLength={120} placeholder="www.mytnr.org" />
+          </Field>
+          <Field label="Email">
+            <input className="input" type="email" value={f.contact_email || ''} onChange={set('contact_email')} maxLength={120} placeholder="info@mytnr.org" />
+          </Field>
+        </div>
+        <label className="flex items-center gap-2 text-sm text-tnr-cream/80 mt-1">
+          <input type="checkbox" checked={f.show_contact !== false} onChange={toggle('show_contact')} />
+          Show the contact line
+        </label>
+      </Card>
+
+      <Card>
         <h3 className="font-black text-tnr-cream mb-1">Appearance</h3>
         <div className="grid gap-3 sm:grid-cols-2 mt-3">
           <Field label="Gold accent">
@@ -166,7 +187,7 @@ export default function CertificateTemplateTab({ toast }) {
         <div className="overflow-auto rounded-xl bg-white/5 p-4">
           <div style={{ width: 297 * 0.4 + 'mm', height: 210 * 0.4 + 'mm' }}>
             <div style={{
-              width: '297mm', height: '210mm', padding: '18mm', background: '#fff', color: '#111',
+              width: '297mm', height: '210mm', padding: f.show_contact !== false ? '18mm 18mm 25mm' : '18mm', background: '#fff', color: '#111',
               transform: 'scale(0.4)', transformOrigin: 'top left', position: 'relative',
               fontFamily: 'var(--font-mulish), Mulish, system-ui, sans-serif',
             }}>
@@ -174,6 +195,7 @@ export default function CertificateTemplateTab({ toast }) {
                 <div style={{ position: 'absolute', inset: '8mm', border: `2px solid ${GOLD}` }} />
                 <div style={{ position: 'absolute', inset: '10mm', border: '1px solid #0B6B4F44' }} />
               </>}
+              <ContactLine website={f.contact_website} email={f.contact_email} show={f.show_contact} gold={GOLD} />
               <div style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
                 <img src={f.logo_url || '/tnr-logo.png'} alt=""
                   onError={(e) => { e.currentTarget.src = '/tnr-logo.png'; }}
@@ -200,7 +222,7 @@ export default function CertificateTemplateTab({ toast }) {
                         <div style={{ fontSize: '7pt', color: '#9ca3af', marginTop: 4 }}>{f.scan_label}</div>
                       </>
                     )}
-                    <div style={{ fontSize: '7pt', fontFamily: 'monospace', color: '#6b7280' }}>TNR-CERT-0001</div>
+                    <div style={{ fontSize: '7.5pt', fontFamily: 'monospace', fontWeight: 700, color: CONTACT_RED }}>TNR-CERT-0001</div>
                   </div>
                   <div style={{ textAlign: 'center', fontSize: '9pt', color: '#6b7280' }}>
                     <div>{f.issued_label}</div>

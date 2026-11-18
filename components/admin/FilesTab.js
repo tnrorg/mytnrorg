@@ -87,7 +87,7 @@ export default function FilesTab({ toast }) {
   const topics = d?.topics || [];
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="tnr-doc-light mx-auto max-w-6xl">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[11px] font-black uppercase tracking-[.18em]" style={{ color: C.gold }}>Documents</div>
@@ -109,28 +109,28 @@ export default function FilesTab({ toast }) {
       {uploading && <Uploader topics={topics} toast={toast} onClose={(changed) => { setUploading(false); if (changed) load(); }} />}
 
       {/* Filters */}
-      <div className="mb-3 grid sm:grid-cols-2 lg:grid-cols-6 gap-2">
-        <input className={`${input} lg:col-span-2`} style={{ borderColor: C.line }} placeholder="Search title, file name, topic or notes"
+      <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-12">
+        <input className={`${input} lg:col-span-4`} style={{ borderColor: C.line }} placeholder="Search title, file name, topic or notes"
           value={f.q} onChange={setFilter('q')} aria-label="Search files" />
-        <select className={input} style={{ borderColor: C.line }} value={f.topic} onChange={setFilter('topic')} aria-label="Topic">
+        <select className={`${input} lg:col-span-2`} style={{ borderColor: C.line }} value={f.topic} onChange={setFilter('topic')} aria-label="Topic">
           <option value="">All topics</option>
           {topics.map(t => <option key={t.topic} value={t.topic}>{t.topic} ({t.count})</option>)}
           <option value="__none">No topic</option>
         </select>
-        <select className={input} style={{ borderColor: C.line }} value={f.kind} onChange={setFilter('kind')} aria-label="File type">
+        <select className={`${input} lg:col-span-2`} style={{ borderColor: C.line }} value={f.kind} onChange={setFilter('kind')} aria-label="File type">
           <option value="">All types</option>
           {KIND_KEYS.map(k => <option key={k} value={k}>{KINDS[k].icon} {KINDS[k].label}</option>)}
         </select>
-        <div className="flex gap-1">
-          <input type="date" className={input} style={{ borderColor: C.line }} value={f.from} onChange={setFilter('from')} aria-label="Document date from" title="Document date from" />
-          <input type="date" className={input} style={{ borderColor: C.line }} value={f.to} onChange={setFilter('to')} aria-label="Document date to" title="Document date to" />
+        <div className="flex min-w-0 gap-1 sm:col-span-2 lg:col-span-4">
+          <input type="date" className={`${input} min-w-0 flex-1`} style={{ borderColor: C.line }} value={f.from} onChange={setFilter('from')} aria-label="Document date from" title="Document date from" />
+          <input type="date" className={`${input} min-w-0 flex-1`} style={{ borderColor: C.line }} value={f.to} onChange={setFilter('to')} aria-label="Document date to" title="Document date to" />
         </div>
-        <div className="flex gap-1">
-          <select className={input} style={{ borderColor: C.line }} value={f.sort} onChange={setFilter('sort')} aria-label="Sort">
+        <div className="flex min-w-0 gap-1 sm:col-span-2 lg:col-span-12">
+          <select className={`${input} sm:max-w-[240px]`} style={{ borderColor: C.line }} value={f.sort} onChange={setFilter('sort')} aria-label="Sort">
             <option value="newest">Newest uploads</option><option value="oldest">Oldest uploads</option>
             <option value="date">Document date</option><option value="name">Name A–Z</option><option value="size">Largest</option>
           </select>
-          <button type="button" className="rounded-xl border px-2.5 text-[13px]" style={{ borderColor: C.line }} onClick={() => setView(v => (v === 'grid' ? 'list' : 'grid'))}
+          <button type="button" className="rounded-xl border bg-white px-3 text-[13px]" style={{ borderColor: C.line, color: C.ink }} onClick={() => setView(v => (v === 'grid' ? 'list' : 'grid'))}
             aria-label={view === 'grid' ? 'Show as list' : 'Show as grid'} title={view === 'grid' ? 'List view' : 'Grid view'}>{view === 'grid' ? '☰' : '▦'}</button>
         </div>
       </div>

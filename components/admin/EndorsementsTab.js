@@ -7,6 +7,7 @@ import {
 } from '@/lib/endorsements';
 import { modelToSvg, layoutToSvg, layoutToJpg, saveBlob } from '@/components/documents/letterClient';
 import { qrMatrix } from '@/lib/documents/qrMatrix';
+import { contactFrom } from '@/lib/certificateDefaults';
 
 // The pale "SAMPLE" code in a draft preview. It points at a page that verifies
 // nothing; the real code is generated from a fresh secret token on approval.
@@ -125,7 +126,7 @@ export default function EndorsementsTab({ toast }) {
   if (openId) return <Editor id={openId} toast={toast} onClose={() => { setOpenId(null); loadStats(); }} onOpen={setOpenId} />;
 
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="tnr-doc-light mx-auto max-w-6xl">
       <div className="mb-4">
         <div className="text-[11px] font-black uppercase tracking-[.18em]" style={{ color: C.gold }}>Documents</div>
         <h2 className="text-[20px] font-black" style={{ color: C.deep }}>Endorsement Letters</h2>
@@ -369,6 +370,7 @@ function Editor({ id, toast, onClose, onOpen }) {
   const [templates, setTemplates] = useState([]);
   const [sigs, setSigs] = useState([]);
   const [certSig, setCertSig] = useState('/signature.png');
+  const [contact, setContact] = useState(() => contactFrom({}));
   const [isSuper, setIsSuper] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState('');
@@ -393,6 +395,7 @@ function Editor({ id, toast, onClose, onOpen }) {
     if (!r?.ok) { toast?.(r?.message || 'Could not open the letter.', 'err'); onClose(); return; }
     adopt(r); setTemplates(t?.templates || []); setSigs(s?.signatories || []);
     setCertSig(s?.certificateSignature || '/signature.png'); setIsSuper(!!s?.isSuper);
+    setContact(s && 'contact' in s ? s.contact : contactFrom({}));
   }, [id, toast, onClose]);
   useEffect(() => { load(); }, [load]);
 
@@ -428,12 +431,13 @@ function Editor({ id, toast, onClose, onOpen }) {
       const model = letterModel({
         letter: { ...l, ...form, ...text }, member: d.member || {},
         signatory: signatory ? { ...signatory, signature: false } : null, issued: false, title: tpl?.title, qrSample: SAMPLE_QR,
+        contact,
       });
       const out = await modelToSvg(model, { logo: LOGO }, { logo: { w: 512, h: 512 } });
       if (!off) setPreview(out);
     })();
     return () => { off = true; };
-  }, [d, form, text, signatory, tpl, issuedLike, id, l]);
+  }, [d, form, text, signatory, tpl, issuedLike, id, l, contact]);
 
   if (!d || !form) return <p className="text-[14px] text-gray-500">Loading…</p>;
   const set = (k) => (e) => { const v = e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e; setForm(s => ({ ...s, [k]: v })); setDirty(true); };

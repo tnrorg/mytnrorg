@@ -12,9 +12,10 @@ export const fetchCache = 'force-no-store';
 const TEXT_FIELDS = [
   'org_line1', 'org_line2', 'cert_title', 'intro_line', 'body_text',
   'signatory_title', 'signatory_org', 'scan_label', 'issued_label',
-  'accent_gold', 'accent_green',
+  'accent_gold', 'accent_green', 'contact_website', 'contact_email',
 ];
-const BOOL_FIELDS = ['show_border', 'show_qr'];
+const BOOL_FIELDS = ['show_border', 'show_qr', 'show_contact'];
+const CONTACT_FIELDS = ['contact_website', 'contact_email', 'show_contact'];
 
 const isHex = (v) => /^#[0-9a-f]{6}$/i.test(String(v || ''));
 
@@ -41,7 +42,11 @@ export async function PATCH(req) {
     // a plain hex value rather than letting arbitrary CSS through.
     if ((f === 'accent_gold' || f === 'accent_green') && v && !isHex(v))
       return fail('INVALID_COLOUR', 400, { message: `${f} must be a hex colour like #C9A227.` });
-    patch[f] = v || CERT_DEFAULTS[f];
+    if (f === 'contact_email' && v && !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(v))
+      return fail('INVALID_EMAIL', 400, { message: 'Contact email must be an email address, e.g. info@mytnr.org.' });
+    if (f === 'contact_website' && v && !/^(https?:\/\/)?[a-z0-9.-]+\.[a-z]{2,}(\/[^\s<>"]*)?$/i.test(v))
+      return fail('INVALID_WEBSITE', 400, { message: 'Website must be a web address, e.g. www.mytnr.org.' });
+    patch[f] = (v || CERT_DEFAULTS[f]).slice(0, f === 'body_text' ? 4000 : 120);
   }
   for (const f of BOOL_FIELDS) if (f in b) patch[f] = !!b[f];
 
@@ -55,8 +60,17 @@ export async function PATCH(req) {
     catch (e) { return fail('UPLOAD_FAILED', 500, { message: 'Logo upload failed: ' + e.message }); }
   } else if ('logo_url' in b) patch.logo_url = b.logo_url || null;
 
-  const { data, error } = await supabaseAdmin()
+  let { data, error } = await supabaseAdmin()
     .from('certificate_settings').upsert(patch, { onConflict: 'id' }).select().maybeSingle();
+  // Before migration_document_contact.sql the contact columns do not exist:
+  // save everything else rather than refusing the whole template.
+  let contactPending = false;
+  if (error && /contact_|show_contact/.test(error.message || '')) {
+    for (const k of CONTACT_FIELDS) delete patch[k];
+    ({ data, error } = await supabaseAdmin()
+      .from('certificate_settings').upsert(patch, { onConflict: 'id' }).select().maybeSingle());
+    contactPending = !error;
+  }
   if (error) return fail('SAVE_FAILED', 500, {
     message: error.message,
     hint: 'Run supabase/migration_certificate_settings.sql',
@@ -68,5 +82,5 @@ export async function PATCH(req) {
     details: 'Membership certificate template',
     ip: clientIp(req),
   });
-  return ok({ settings: data });
+  return ok({ settings: data, ...(contactPending ? { warning: 'Saved, except the website/email line: run supabase/migration_document_contact.sql to make it editable.' } : {}) });
 }
