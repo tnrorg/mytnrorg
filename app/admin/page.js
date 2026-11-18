@@ -43,6 +43,7 @@ import OpinionsTab from '@/components/admin/OpinionsTab';
 import EngagementTab from '@/components/admin/EngagementTab';
 import PopulationTab from '@/components/admin/PopulationTab';
 import EndorsementsTab from '@/components/admin/EndorsementsTab';
+import FilesTab from '@/components/admin/FilesTab';
 import TwoFactorSetup from '@/components/admin/TwoFactorSetup';
 // Loaded on demand, only after the SERVER confirms Super Admin.
 const CommitteeVoteTab = dynamicImport(() => import('@/components/admin/CommitteeVoteTab'), { ssr: false });
@@ -111,6 +112,7 @@ const ELECTION_SUPER = ['committee', 'voterdata'];
    ('documents'); approving additionally requires being a linked signatory. */
 const DOCUMENT_TABS = [
   ['endorsements', 'Endorsement Letters', '📜', 'documents'],
+  ['files', 'TNR Files', '📁', 'documents'],
 ];
 // Membership module (separate from the election system).
 const MEMBERSHIP_TABS = [
@@ -334,6 +336,7 @@ export default function Admin() {
       {view === 'engagement' && <EngagementTab toast={toast} />}
       {view === 'population' && <PopulationTab toast={toast} />}
       {view === 'endorsements' && <EndorsementsTab toast={toast} />}
+      {view === 'files' && <FilesTab toast={toast} />}
       {view === 'inbox' && <ContactInboxTab toast={toast} />}
       {view === 'security' && <SecurityTab />}
       {view === 'projects' && <ProjectsTab toast={toast} />}
