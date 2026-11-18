@@ -4,6 +4,7 @@ import { roleLabel, rolePhrase } from '@/lib/membership/roles';
 import { ok, fail } from '@/lib/api';
 import { generateCertificateNo } from '@/lib/membership/verify';
 import { CERT_DEFAULTS } from '@/lib/certificateDefaults';
+import { dedupeName } from '@/lib/membership/nameCase';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -103,7 +104,7 @@ export async function GET(req) {
     certificate: cert,
     settings,
     member: {
-      membership_id: mm.membership_id, full_name: mm.full_name, first_name: mm.first_name,
+      membership_id: mm.membership_id, full_name: dedupeName(mm.full_name), first_name: mm.first_name,
       photo_url: mm.photo_url, village: mm.village, union_council: mm.union_council,
       status: mm.status, issued_at: mm.issued_at || mm.approved_at,
       expires_at: mm.expires_at, category, role: mm.role || 'general', memberType, memberPhrase, designation,
