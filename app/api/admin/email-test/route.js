@@ -48,7 +48,9 @@ function explain(e) {
   const m = String(e?.message || e);
   if (e?.notConfigured) return 'Environment variables are not set on this deployment.';
   if (/Invalid login|535|BadCredentials/i.test(m))
-    return 'Credentials rejected. For Gmail you must use a 16-character App Password (2-Step Verification enabled), not your normal password. Remove any spaces.';
+    return /hostinger/i.test(process.env.SMTP_HOST || '')
+      ? 'Credentials rejected by Hostinger. SMTP_USER must be the full mailbox address (e.g. info@mytnr.org) and SMTP_PASS that mailbox\'s own password (not the hPanel login). Check it by signing in at mail.hostinger.com; if that fails, reset the mailbox password in hPanel → Emails, update SMTP_PASS and redeploy.'
+      : 'Credentials rejected. Check SMTP_USER and SMTP_PASS (no spaces or quotes). For Gmail use a 16-character App Password, not the normal password.';
   if (/ETIMEDOUT|ECONNREFUSED|ENOTFOUND/i.test(m))
     return 'Could not reach the SMTP server. Check SMTP_HOST and SMTP_PORT.';
   if (/self.signed|certificate/i.test(m))

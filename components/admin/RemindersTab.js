@@ -441,7 +441,7 @@ export default function RemindersTab({ toast }) {
         )}
 
         <p className="text-xs text-tnr-cream/40">
-          Gmail allows roughly 500 emails per day. For larger lists use a free Brevo or SendGrid SMTP key.
+          Your mail provider caps daily sending (Gmail ~500/day; Hostinger depends on the mailbox plan). Send large lists in batches.
           Sending runs in batches of 25 — keep this page open until it finishes.
         </p>
       </div>
