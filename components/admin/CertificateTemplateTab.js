@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { aGet, aPatch } from './adminApi';
 import { Card, Field } from './ui';
 import MediaUpload from './MediaUpload';
-import { CERT_DEFAULTS, CERT_TOKENS, CONTACT_RED, fillCertificate } from '@/lib/certificateDefaults';
+import { CERT_DEFAULTS, CERT_TOKENS, CONTACT_COLOR, fillCertificate } from '@/lib/certificateDefaults';
 import ContactLine from '@/components/documents/ContactLine';
 
 /**
@@ -222,7 +222,7 @@ export default function CertificateTemplateTab({ toast }) {
                         <div style={{ fontSize: '7pt', color: '#9ca3af', marginTop: 4 }}>{f.scan_label}</div>
                       </>
                     )}
-                    <div style={{ fontSize: '7.5pt', fontFamily: 'monospace', fontWeight: 700, color: CONTACT_RED }}>TNR-CERT-0001</div>
+                    <div style={{ fontSize: '7.5pt', fontFamily: 'monospace', fontWeight: 700, color: CONTACT_COLOR }}>TNR-CERT-0001</div>
                   </div>
                   <div style={{ textAlign: 'center', fontSize: '9pt', color: '#6b7280' }}>
                     <div>{f.issued_label}</div>

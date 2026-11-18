@@ -4,7 +4,7 @@ import MemberShell from '@/components/member/MemberShell';
 import QrCode from '@/components/member/QrCode';
 import { printSheet } from '@/components/member/printSheet';
 import { mGet } from '@/components/member/memberApi';
-import { CERT_DEFAULTS, CONTACT_RED, fillCertificate } from '@/lib/certificateDefaults';
+import { CERT_DEFAULTS, CONTACT_COLOR, fillCertificate } from '@/lib/certificateDefaults';
 import EndorsementLetters from '@/components/member/EndorsementLetters';
 import ContactLine from '@/components/documents/ContactLine';
 
@@ -94,7 +94,7 @@ export default function CertificatePage() {
                     <QrCode value={verifyUrl} size={80} />
                     <div className="text-[7pt] text-gray-400 mt-1">{s.scan_label}</div>
                   </>}
-                  <div className="text-[7.5pt] font-mono font-bold" style={{ color: CONTACT_RED }}>{c.certificate_no}</div>
+                  <div className="text-[7.5pt] font-mono font-bold" style={{ color: CONTACT_COLOR }}>{c.certificate_no}</div>
                 </div>
                 <div className="text-center text-[9pt] text-gray-500">
                   <div>{s.issued_label}</div>

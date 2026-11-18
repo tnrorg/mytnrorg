@@ -1,6 +1,6 @@
-import { CONTACT_RED } from '@/lib/certificateDefaults';
+import { CONTACT_COLOR } from '@/lib/certificateDefaults';
 
-/* The contact line along the bottom of TNR certificates:
+/* The contact line (black) along the bottom of TNR certificates:
  *
  *   ─────────────────────────────────────────────
  *        🌐 www.mytnr.org   |   ✉ info@mytnr.org
@@ -15,7 +15,7 @@ export default function ContactLine({ website, email, show = true, gold = '#C9A2
     <div style={{ position: 'absolute', left: side, right: side, bottom, pointerEvents: 'none' }}>
       <div style={{ height: 1, background: `linear-gradient(90deg, transparent, ${gold}88 12%, ${gold}88 88%, transparent)` }} />
       <div style={{ marginTop: '2mm', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '5mm',
-        color: CONTACT_RED, fontSize: '10pt', fontWeight: 700, letterSpacing: '0.01em' }}>
+        color: CONTACT_COLOR, fontSize: '10pt', fontWeight: 700, letterSpacing: '0.01em' }}>
         {website && (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2mm' }}>
             <svg viewBox="0 0 24 24" style={icon} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
