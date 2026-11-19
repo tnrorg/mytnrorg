@@ -6,6 +6,7 @@ import { displayGender } from '@/lib/membership/options';
 import Avatar from '@/components/ui/Avatar';
 import { useAreas } from './AreaSelect';
 import { exportExcel } from './exporters';
+import { dedupeName } from '@/lib/membership/nameCase';
 
 /* Inline Union Council + village editor for one row.
  *
@@ -77,19 +78,52 @@ const TONE = {
  * The email here IS the sign-in identifier, which the hint says plainly —
  * an admin correcting a typo should know they are changing how that person
  * logs in, not just what the directory displays. */
+/* The last name repeated at the end of the first name ("Syeda Abida Batool" +
+   "Batool") is the usual cause of a doubled name; this proposes the first name
+   without it. Returns null when there is nothing to fix. */
+function repeatFix(first, last) {
+  const f = String(first || '').trim().split(/\s+/).filter(Boolean);
+  const l = String(last || '').trim().split(/\s+/).filter(Boolean);
+  if (!l.length || f.length <= l.length) {
+    const d = dedupeName(first);
+    return d !== String(first || '').trim() ? d : null;
+  }
+  const tail = f.slice(-l.length).join(' ').toLowerCase();
+  if (tail === l.join(' ').toLowerCase()) return f.slice(0, -l.length).join(' ');
+  const d = dedupeName(first);
+  return d !== String(first || '').trim() ? d : null;
+}
+
 function IdentityEditor({ m, onSave, onCancel }) {
-  const [name, setName] = useState(m.full_name || '');
+  const [first, setFirst] = useState(m.first_name ?? m.full_name ?? '');
+  const [last, setLast] = useState(m.last_name ?? '');
   const [email, setEmail] = useState(m.email || '');
   const inp = 'rounded-lg bg-white/5 border border-white/10 px-2 py-1.5 text-sm text-tnr-cream outline-none focus:border-tnr-gold w-full';
 
-  const changed = name.trim() !== (m.full_name || '') || email.trim() !== (m.email || '');
+  const changed = first.trim() !== (m.first_name ?? m.full_name ?? '') || last.trim() !== (m.last_name ?? '')
+    || email.trim() !== (m.email || '');
+  const fix = repeatFix(first, last);
+  const preview = [first.trim(), last.trim()].filter(Boolean).join(' ');
 
   return (
     <div className="mt-2 space-y-2 rounded-xl border border-white/10 bg-black/20 p-3">
-      <label className="block">
-        <span className="text-[11px] font-semibold text-tnr-cream/50">Full name</span>
-        <input className={inp} value={name} onChange={e => setName(e.target.value)} />
-      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block">
+          <span className="text-[11px] font-semibold text-tnr-cream/50">First name</span>
+          <input className={inp} value={first} onChange={e => setFirst(e.target.value)} aria-label="First name" />
+        </label>
+        <label className="block">
+          <span className="text-[11px] font-semibold text-tnr-cream/50">Last name</span>
+          <input className={inp} value={last} onChange={e => setLast(e.target.value)} aria-label="Last name" />
+        </label>
+      </div>
+      <p className="text-[11px] text-tnr-cream/50">Shown as: <b className="text-tnr-cream">{preview || '—'}</b></p>
+      {fix !== null && (
+        <button type="button" className="text-[12px] text-tnr-goldLight hover:underline"
+          onClick={() => setFirst(fix)}>
+          Name repeats a word — use “{[fix, last.trim()].filter(Boolean).join(' ')}”
+        </button>
+      )}
       <label className="block">
         <span className="text-[11px] font-semibold text-tnr-cream/50">
           Email — this is what they sign in with
@@ -99,7 +133,7 @@ function IdentityEditor({ m, onSave, onCancel }) {
       </label>
       <div className="flex gap-2 pt-1">
         <button className="btn-green text-sm" disabled={!changed}
-          onClick={() => onSave({ full_name: name.trim(), email: email.trim() })}>Save</button>
+          onClick={() => onSave({ first_name: first.trim(), last_name: last.trim(), email: email.trim() })}>Save</button>
         <button className="btn-ghost text-sm" onClick={onCancel}>Cancel</button>
       </div>
     </div>
@@ -114,6 +148,8 @@ export default function MembersDirectoryTab({ toast }) {
   const [loading, setLoading] = useState(true);
   const [areaId, setAreaId] = useState(null);   // member whose area is being edited
   const [idId, setIdId] = useState(null);       // member whose name/email is being edited
+  const [isSuper, setIsSuper] = useState(false); // name/email edits are super-admin only
+  useEffect(() => { aGet('/api/admin/me').then(r => setIsSuper(!!r?.is_super)).catch(() => {}); }, []);
 
   const load = () => {
     const q = new URLSearchParams({ status, search });
@@ -353,13 +389,18 @@ export default function MembersDirectoryTab({ toast }) {
                     they are a single identity, and correcting a married name
                     usually comes with a new address. */}
                 <td className="px-3 py-2 font-medium text-tnr-cream align-top" colSpan={idId === m.id ? 2 : 1}>
-                  {idId === m.id ? (
+                  {idId === m.id && isSuper ? (
                     <IdentityEditor m={m} onSave={(patch) => saveIdentity(m, patch)}
                       onCancel={() => setIdId(null)} />
+                  ) : !isSuper ? (
+                    <span className="block">{m.full_name}</span>
                   ) : (
                     <button onClick={() => setIdId(m.id)} title="Edit name or sign-in email"
                       className="text-left hover:text-tnr-gold group">
                       <span className="block">{m.full_name}</span>
+                      {dedupeName(m.full_name) !== String(m.full_name || '').trim() && (
+                        <span className="block text-[11px] font-semibold text-amber-400">⚠ name repeats a word — click to fix</span>
+                      )}
                       <span className="block text-[11px] text-tnr-cream/40 group-hover:text-tnr-goldLight">
                         edit name / email
                       </span>
