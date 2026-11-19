@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion, useScroll, useSpring, MotionConfig, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Search as SearchIcon, X as XIcon, ChevronDown } from 'lucide-react';
+import { ArrowRight, X as XIcon, ChevronDown } from 'lucide-react';
 import { LINK_META, DEFAULT_ICON, FEATURE, SECTION_ICON } from './navMeta';
 import { useMemberSession } from './memberSession';
 import { NAV } from './navConfig';
@@ -473,7 +473,8 @@ export default function SiteNav() {
         pinned to top-[61px] — a hard-coded guess at the header's height, which
         the capsule has now changed. Owning the full screen removes the magic
         number for good. */}
-    {/* Mobile menu — a full-screen white sheet: brand header, search, the
+    {/* Mobile menu — a full-screen white sheet: brand header (search stays
+        on the header's own search button), the
         sections as one deep-green card of expandable rows (each link with
         its icon and a one-line description, the same data as the desktop
         mega-menus), and the account card at the foot. It slides in, every expand animates, and
@@ -506,16 +507,6 @@ export default function SiteNav() {
               className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gray-100 text-[#0A3D2C]
                 transition-colors hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C89A2B]">
               <XIcon size={20} aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* Search */}
-          <div className="px-4 pt-3">
-            <button type="button" onClick={() => { setMobile(false); setSearch(true); }}
-              className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left text-[14px]
-                text-gray-500 transition-colors hover:bg-gray-100">
-              <SearchIcon size={17} aria-hidden="true" className="text-[#0B6B4F]" />
-              Search members, news, opportunities…
             </button>
           </div>
 
