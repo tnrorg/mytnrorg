@@ -43,6 +43,7 @@ export const NAV = [
   { label: 'Leadership', href: '/about/executive-committee', items: [
     live('Central Executive Committee', '/about/executive-committee'),
     live('Advisory Council', '/about/advisory-council'),
+    live('Union Council Members', '/about/uc-members'),
     live('Country Ambassadors', '/about/country-ambassadors'),
     live('University Ambassadors', '/about/university-ambassadors'),
     live('Apply for an Executive Position', '/cec/apply'),

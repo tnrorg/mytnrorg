@@ -198,7 +198,7 @@ export default function AudiencePicker({ audience, setAudience, memberIds, setMe
 const ROLE_LABEL = {
   advisory: 'Advisory Council', cec: 'CEC',
   country_ambassador: 'Country Amb.', university_ambassador: 'University Amb.',
-  uc_team: 'UC Team', general: 'General Member',
+  uc_team: 'UC Member', general: 'General Member',
 };
 
 /* A plain <img>, not next/image.

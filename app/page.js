@@ -3,7 +3,7 @@ import SiteFooter from '@/components/site/SiteFooter';
 import AiFab from '@/components/site/AiFab';
 import HeroCarousel from '@/components/home/HeroCarousel';
 import ExecutiveCommittee from '@/components/home/ExecutiveCommittee';
-import UniversityAmbassadors, { CountryAmbassadors } from '@/components/home/UniversityAmbassadors';
+import UniversityAmbassadors, { CountryAmbassadors, UcMembers } from '@/components/home/UniversityAmbassadors';
 import Ticker from '@/components/home/Ticker';
 import CommunityStats from '@/components/home/CommunityStats';
 import LeadershipMessages from '@/components/home/LeadershipMessages';
@@ -62,6 +62,10 @@ export default async function Home() {
       {/* Leadership leads: who guides TNR, then what TNR does. */}
       <CouncilSection />
       <ExecutiveCommittee />
+      {/* Union Council Members, straight after the CEC — the CEC runs TNR
+          centrally, the UC members run it in each Union Council. Renders
+          nothing until somebody is assigned. */}
+      <UcMembers />
       {/* The two ambassador rosters, directly below the Central Executive
           Committee. Country first, then University: one covers a whole
           country, the other a single campus within one, and the page reads

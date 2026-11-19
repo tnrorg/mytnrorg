@@ -21,7 +21,22 @@ export const COUNTRY_AMBASSADORS_INTRO =
  * keeping each section independent and individually removable; if that ever
  * matters, lift the hook into app/page.js and pass the arrays down. */
 
-/** Country Ambassadors — directly after the Central Executive Committee. */
+export const UC_MEMBERS_INTRO =
+  'Union Council Members lead TNR in each Union Council of Roundu — bringing '
+  + 'members together in their villages, organising local programmes, and '
+  + 'carrying the work of the Central Executive Committee to every community.';
+
+/** Union Council Members — directly after the Central Executive Committee. */
+export function UcMembers() {
+  const { ucMembers, loading } = useLeadership();
+  return (
+    <AmbassadorSection title="Union Council Members" intro={UC_MEMBERS_INTRO}
+      members={ucMembers} loading={loading}
+      viewAllHref="/about/uc-members" />
+  );
+}
+
+/** Country Ambassadors — after the Union Council Members. */
 export function CountryAmbassadors() {
   const { countryAmbassadors, loading } = useLeadership();
   return (

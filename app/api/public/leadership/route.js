@@ -14,7 +14,7 @@ export const fetchCache = 'force-no-store';
  * meant remembering to add it in three places, and the one that gets forgotten
  * is a catch block — where the client then reads `undefined.length` on a day
  * the database is already having trouble. */
-const EMPTY = { advisory: [], executive: [], ambassadors: [], countryAmbassadors: [] };
+const EMPTY = { advisory: [], executive: [], ucMembers: [], ambassadors: [], countryAmbassadors: [] };
 export async function GET() {
   try {
     const { data, error } = await supabaseAdmin().from('leadership_profiles')
@@ -33,6 +33,7 @@ export async function GET() {
     return ok({
       advisory:  rows.filter(r => r.body === 'advisory'),
       executive: rows.filter(r => r.body === 'executive'),
+      ucMembers: rows.filter(r => r.body === 'uc_team'),
       /* Each ambassador roster is its own array rather than one mixed list.
        *
        * The home page gives them separate headings — Country, then University

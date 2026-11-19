@@ -12,6 +12,15 @@ import ProfileHero from '@/components/council/ProfileHero';
 import GuidanceDialog from '@/components/council/GuidanceDialog';
 import { Section, Timeline, TimelineItem, Tag, glass, yearRange } from '@/components/council/ProfileParts';
 import { Skeleton, EmptyState } from '@/components/ui';
+
+/* Where "Back" goes from a profile, by roster. */
+const BACK = {
+  advisory: ['/about/advisory-council', 'the Advisory Council'],
+  executive: ['/about/executive-committee', 'the Executive Committee'],
+  uc_team: ['/about/uc-members', 'the Union Council Members'],
+  country_ambassador: ['/about/country-ambassadors', 'the Country Ambassadors'],
+  ambassador: ['/about/university-ambassadors', 'the University Ambassadors'],
+};
 import { COLORS, FONT } from '@/lib/design/tokens';
 
 export default function CouncilProfilePage() {
@@ -339,9 +348,9 @@ export default function CouncilProfilePage() {
             </Section>
 
             <div className="pt-4">
-              <a href={p.body === 'executive' ? '/about/executive-committee' : '/about/advisory-council'}
+              <a href={(BACK[p.body] || BACK.advisory)[0]}
                 className="text-sm font-bold hover:underline" style={{ color: COLORS.green700 }}>
-                ← Back to {p.body === 'executive' ? 'the Executive Committee' : 'the Advisory Council'}
+                ← Back to {(BACK[p.body] || BACK.advisory)[1]}
               </a>
             </div>
           </div>

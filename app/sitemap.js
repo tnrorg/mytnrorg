@@ -37,6 +37,7 @@ const STATIC_ROUTES = [
   ['/about/office-bearers',         0.8, 'monthly'],
   ['/about/advisory-council',       0.8, 'weekly'],
   ['/about/executive-committee',    0.8, 'weekly'],
+  ['/about/uc-members',             0.7, 'weekly'],
   ['/members',                      0.9, 'daily'],
   ['/membership',                   0.9, 'monthly'],
   ['/membership/apply',             0.9, 'monthly'],

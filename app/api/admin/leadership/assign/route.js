@@ -30,6 +30,7 @@ export const fetchCache = 'force-no-store';
 const BODY_ROLE = {
   advisory: 'advisory',
   executive: 'cec',
+  uc_team: 'uc_team',
   ambassador: 'university_ambassador',
   country_ambassador: 'country_ambassador',
 };
@@ -42,8 +43,17 @@ const ROLE_MIGRATION = {
   university_ambassador: 'supabase/migration_university_ambassadors.sql',
   country_ambassador: 'supabase/migration_country_ambassadors.sql',
 };
+/* Bodies whose ROLE was already legal but whose roster value needed adding to
+ * leadership_profiles.body — the failure there is the profile write, not the
+ * role write. */
+const BODY_MIGRATION = {
+  uc_team: 'supabase/migration_uc_members.sql',
+};
 const migrationHint = (body) =>
-  `Administrator: run ${ROLE_MIGRATION[BODY_ROLE[body]] || 'the latest migration in supabase/'}.`;
+  `Administrator: run ${BODY_MIGRATION[body] || ROLE_MIGRATION[BODY_ROLE[body]] || 'the latest migration in supabase/'}.`;
+/* The profile write refused because the roster value is not allowed yet. */
+const bodyRefused = (e, body) => !!e && (e.code === '23514' || /body_check|leadership_profiles_body/.test(e.message || ''))
+  && !!BODY_MIGRATION[body];
 
 // GET ?q=  — find an approved member by membership ID, email or name.
 export async function GET(req) {
@@ -112,8 +122,16 @@ export async function POST(req) {
       let { error: upErr } = await sb.from('leadership_profiles')
         .update({ ...patch, member_id: member.id }).eq('id', existing.id);
       if (upErr && /member_id/.test(upErr.message || '')) {
-        await sb.from('leadership_profiles').update(patch).eq('id', existing.id);
+        ({ error: upErr } = await sb.from('leadership_profiles').update(patch).eq('id', existing.id));
       }
+      /* Stop BEFORE the role changes if the profile did not move — otherwise
+       * the member's role says one body while the public roster says another. */
+      if (upErr) return fail('ASSIGN_FAILED', 500, {
+        message: bodyRefused(upErr, body)
+          ? 'The database does not accept this roster yet, so nothing was changed.'
+          : 'The profile could not be moved, so nothing was changed.',
+        detail: bodyRefused(upErr, body) ? migrationHint(body) : String(upErr.message || '').slice(0, 160),
+      });
       /* The role change is checked, not fired and forgotten.
        *
        * This used to be an unawaited-in-spirit `await` with no error branch,
@@ -164,7 +182,8 @@ export async function POST(req) {
     /* The university, for an ambassador. Falls back to the organisation on
      * the member's own record — a student who filled in their institution at
      * registration should not have to have it retyped here. */
-    affiliation: String(b.affiliation || '').trim() || member.organization_name || null,
+    affiliation: String(b.affiliation || '').trim()
+      || (body === 'uc_team' ? member.union_council : member.organization_name) || null,
     qualification: member.education_level || null,
     field: member.field_of_study || null,
     profession: member.current_position || null,
@@ -186,7 +205,9 @@ export async function POST(req) {
     ({ data: profile, error } = await sb.from('leadership_profiles')
       .insert(baseRow).select().maybeSingle());
   }
-  if (error) return fail('ASSIGN_FAILED', 500, { message: error.message });
+  if (error) return fail('ASSIGN_FAILED', 500, bodyRefused(error, body)
+    ? { message: 'The database does not accept this roster yet, so nothing was changed.', detail: migrationHint(body) }
+    : { message: error.message });
 
   /* Checked, for the same reason as the move path above — this is the other
    * half of the same two-table operation, and it failed in exactly the same

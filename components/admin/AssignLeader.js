@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { aGet, aPost } from './adminApi';
 import { Card } from './ui';
 import CountrySelect from './CountrySelect';
+import UcSelect from './UcSelect';
 
 /* What `affiliation` MEANS differs between the two ambassador rosters: a
  * campus for one, a country for the other. Both are the same column and the
@@ -15,6 +16,13 @@ import CountrySelect from './CountrySelect';
  * keystroke. A body missing from this map is simply not an ambassador body
  * and shows no affiliation field at all. */
 const AMBASSADOR_FIELD = {
+  /* Union Council members: the place is their Union Council, picked from the
+   * managed area list and pre-filled from the member's own record. */
+  uc_team: {
+    kind: 'uc',
+    placeholder: '— select a Union Council —',
+    defaultTitle: 'Union Council Member',
+  },
   ambassador: {
     kind: 'text',
     placeholder: 'University, e.g. COMSATS University Islamabad',
@@ -70,7 +78,7 @@ export default function AssignLeader({ body, bodyLabel, onDone, toast }) {
       affiliation: isAmbassador ? affiliation : undefined,
     });
     setBusy(false);
-    if (!r?.ok) return toast(r?.message || 'Could not assign', 'err');
+    if (!r?.ok) return toast([r?.message || 'Could not assign', r?.detail].filter(Boolean).join(' '), 'err');
     toast(r.moved ? `Moved to ${bodyLabel}` : `${picked.full_name} added to ${bodyLabel}`);
     setQ(''); setHits([]); setPicked(null); setDesignation(''); setAffiliation('');
     onDone();
@@ -93,7 +101,7 @@ export default function AssignLeader({ body, bodyLabel, onDone, toast }) {
         <ul className="mt-2 space-y-1 max-h-56 overflow-y-auto">
           {hits.map(m => (
             <li key={m.id}>
-              <button onClick={() => { setPicked(m); setQ(m.full_name); }}
+              <button onClick={() => { setPicked(m); setQ(m.full_name); if (body === 'uc_team') setAffiliation(m.union_council || ''); }}
                 className="w-full text-left rounded-lg px-3 py-2 hover:bg-white/5 transition">
                 <div className="text-sm text-tnr-cream font-semibold">{m.full_name}</div>
                 <div className="text-[11px] text-tnr-cream/50">
@@ -124,7 +132,10 @@ export default function AssignLeader({ body, bodyLabel, onDone, toast }) {
               it is the one thing that actually has to be filled in — the
               roster is meaningless without it, and it is what the public card
               shows under the person's name. */}
-          {isAmbassador && (amb.kind === 'country' ? (
+          {isAmbassador && (amb.kind === 'uc' ? (
+            <UcSelect className={input} value={affiliation} autoFocus
+              onChange={setAffiliation} placeholder={amb.placeholder} />
+          ) : amb.kind === 'country' ? (
             /* A list, not a free-text box. Typed countries arrive as "UK",
                "uae", "United kingdom" and "England", and the public cards then
                show four spellings of two places with no way to group them.

@@ -5,6 +5,7 @@ import { aGet, aPost, aPatch, aDel } from './adminApi';
 import { Card, Badge, Field } from './ui';
 import { LEADERSHIP_BODIES, bodyLabel } from '@/lib/membership/roles';
 import CountrySelect from './CountrySelect';
+import UcSelect from './UcSelect';
 
 /* Derived from the shared list in lib/membership/roles.js rather than typed
  * again here. Two copies of "what bodies exist" is how a tab ends up missing
@@ -246,9 +247,13 @@ export default function LeadershipTab({ toast }) {
               text box, because "employer or organisation" has no list. */}
           <Field label={body === 'country_ambassador'
             ? 'Country represented'
+            : body === 'uc_team' ? 'Union Council'
             : 'Affiliation (university, employer, organisation)'}>
             {body === 'country_ambassador' ? (
               <CountrySelect className="input" value={form.affiliation || ''}
+                onChange={v => setForm(s => ({ ...s, affiliation: v }))} />
+            ) : body === 'uc_team' ? (
+              <UcSelect className="input" value={form.affiliation || ''}
                 onChange={v => setForm(s => ({ ...s, affiliation: v }))} />
             ) : (
               <input className="input" value={form.affiliation || ''}

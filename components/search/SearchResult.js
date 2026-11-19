@@ -1,12 +1,12 @@
 'use client';
 import {
   User, Award, GraduationCap, Globe, Landmark, BookOpen, Briefcase, Newspaper, PenLine, Trophy,
-  Map, MapPin, BarChart3, School, Hammer, Building2, FileText,
+  Map, MapPin, BarChart3, School, Hammer, Building2, FileText, Users,
 } from 'lucide-react';
 import { TYPES, typeLabel, highlightParts } from '@/lib/search/types';
 
 const ICONS = {
-  User, Award, GraduationCap, Globe, Landmark, BookOpen, Briefcase, Newspaper, PenLine, Trophy,
+  User, Users, Award, GraduationCap, Globe, Landmark, BookOpen, Briefcase, Newspaper, PenLine, Trophy,
   Map, MapPin, BarChart3, School, Hammer, Building2, FileText,
 };
 

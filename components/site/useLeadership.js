@@ -30,6 +30,7 @@ export function useLeadership() {
      * result. */
     ambassadors: [],
     countryAmbassadors: [],
+    ucMembers: [],          // Union Council members — no fallback either
     live: false, loading: true,
   });
 
@@ -56,10 +57,11 @@ export function useLeadership() {
         // Straight through — no fallback. See the note on the initial state.
         const ambassadors = j?.ambassadors || [];
         const countryAmbassadors = j?.countryAmbassadors || [];
+        const ucMembers = j?.ucMembers || [];
         setData({
-          advisory, executive, ambassadors, countryAmbassadors,
+          advisory, executive, ambassadors, countryAmbassadors, ucMembers,
           live: !!(j?.advisory?.length || j?.executive?.length
-            || ambassadors.length || countryAmbassadors.length),
+            || ambassadors.length || countryAmbassadors.length || ucMembers.length),
           loading: false,
         });
       } catch {

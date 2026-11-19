@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { academicTitle } from '@/lib/membership/options';
-import { isAmbassadorBody } from '@/lib/membership/roles';
+import { isPlaceBody } from '@/lib/membership/roles';
 import { countryCode } from '@/lib/geo/countries';
 import LeadershipCard from '@/components/leadership/LeadershipCard';
 import { COLORS } from '@/lib/design/tokens';
@@ -22,6 +22,7 @@ const initialsOf = (m) => String(m.designation || m.name || '?')
 const CHIP = {
   advisory: 'Advisory Council',
   executive: 'Executive Committee',
+  uc_team: 'UC Member',
   country_ambassador: 'Country Ambassador',
   ambassador: 'University Ambassador',
 };
@@ -130,7 +131,7 @@ export default function ExecutiveCard({ member, index = 0, card }) {
       photoUrl={member.photo_url || null}
       photoPosition={member.photo_position}
       monogram={member.monogram || initialsOf(member)}
-      meta={[place, isAmbassadorBody(member.body) ? '' : member.country]}
+      meta={[place, isPlaceBody(member.body) ? '' : member.country]}
       metaFlagCode={flagCode}
       /* A filled position goes straight to the person's full professional
          profile — that is what a visitor clicking a face expects. The office
