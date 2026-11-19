@@ -124,12 +124,15 @@ export default function AccountMenu({ variant = 'desktop', tone = 'light', onNav
       </a>
       <a href="/membership/apply"
         className={dark
-          ? 'hidden xl:inline-block px-4 py-2 rounded-full text-[12.5px] font-bold bg-white text-[#063D2B] '
-            + 'transition-colors duration-micro hover:bg-[#F3E4B3]'
+          /* The one gold thing in the bar: the primary action. */
+          ? 'hidden xl:inline-block px-4 py-2 rounded-full text-[12.5px] font-black text-[#2E2003] '
+            + 'transition-[filter,transform] duration-200 hover:brightness-105 active:scale-[.98]'
           : 'hidden xl:inline-block px-4 py-2 rounded-xl text-[13px] font-bold text-white'}
-        style={dark ? undefined
+        style={dark
+          ? { background: 'linear-gradient(180deg,#F4DC9A,#D4A72C)',
+              boxShadow: '0 6px 16px -6px rgba(212,167,44,.65), inset 0 1px 0 rgba(255,255,255,.45)' }
           : { background: 'linear-gradient(180deg,#0B6B4F,#063D2B)', border: '1px solid rgba(200,154,43,.4)' }}>
-        {dark ? 'Register' : 'REGISTER'}
+        {dark ? 'Join TNR' : 'REGISTER'}
       </a>
     </>
   );

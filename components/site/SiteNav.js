@@ -1,7 +1,9 @@
 'use client';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
-import { motion, useScroll, useSpring } from 'framer-motion';
+import { motion, useScroll, useSpring, MotionConfig } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
+import { LINK_META, DEFAULT_ICON, FEATURE } from './navMeta';
 import { NAV } from './navConfig';
 import AccountMenu from './AccountMenu';
 import SearchOverlay from '@/components/search/SearchOverlay';
@@ -54,6 +56,64 @@ function NavLink({ item, onNavigate, className }) {
   return <a href={item.href} onClick={onNavigate} className={className}>{item.label}</a>;
 }
 
+/* One entry in a desktop mega-menu: an icon tile, the label, and a short line
+   under it. Planned pages keep the same shape, muted and with a "Soon" chip,
+   so the grid stays even and the roadmap stays visible. */
+function MegaItem({ item, onNavigate }) {
+  const meta = LINK_META[item.href] || {};
+  const Icon = meta.icon || DEFAULT_ICON;
+  const body = (
+    <>
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 transition-colors duration-200
+        ${item.soon ? 'bg-gray-50 text-gray-400 ring-gray-100'
+          : 'bg-[#0B6B4F]/[.07] text-[#0B6B4F] ring-[#0B6B4F]/10 group-hover:bg-[#0B6B4F] group-hover:text-white group-focus-visible:bg-[#0B6B4F] group-focus-visible:text-white'}`}>
+        <Icon size={17} strokeWidth={2} aria-hidden="true" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`flex items-center gap-1.5 text-[13.5px] font-bold leading-tight ${item.soon ? 'text-gray-500' : 'text-[#15231D]'}`}>
+          <span className="truncate">{item.label}</span>
+          {item.soon && <span className="rounded-full bg-gray-100 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wide text-gray-600">Soon</span>}
+        </span>
+        {meta.desc && <span className="mt-0.5 block truncate text-[12px] leading-snug text-gray-500">{meta.desc}</span>}
+      </span>
+    </>
+  );
+  if (item.soon) return (
+    <span role="menuitem" aria-disabled="true" className="flex cursor-default items-start gap-3 rounded-2xl px-3 py-2.5">{body}</span>
+  );
+  return (
+    <a role="menuitem" href={item.href} onClick={onNavigate}
+      className="group flex items-start gap-3 rounded-2xl px-3 py-2.5 outline-none transition-colors duration-200
+        hover:bg-[#0B6B4F]/[.05] focus-visible:bg-[#0B6B4F]/[.07] focus-visible:ring-2 focus-visible:ring-[#C89A2B]/60">
+      {body}
+    </a>
+  );
+}
+
+/* Is an election open for voting right now? Drives the pulsing "live" dot on
+   Election. Cached for five minutes in the tab so moving between pages does
+   not ask again; any failure simply means no dot. */
+function useVotingOpen() {
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let off = false;
+    try {
+      const c = JSON.parse(sessionStorage.getItem('tnr_vote_open') || 'null');
+      if (c && Date.now() - c.t < 300000) { setLive(!!c.v); return undefined; }
+    } catch { /* no cache */ }
+    fetch('/api/public/election', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(j => {
+        const v = !!j?.election?.voting_open;
+        if (!off) setLive(v);
+        try { sessionStorage.setItem('tnr_vote_open', JSON.stringify({ v, t: Date.now() })); } catch { /* private mode */ }
+      })
+      .catch(() => {});
+    return () => { off = true; };
+  }, []);
+  return live;
+}
+
 /* Strip the query and the fragment, and the trailing slash, so
    '/opportunities?category=Job' and '/election-portal#process' compare as the
    routes they actually are. */
@@ -65,6 +125,8 @@ export default function SiteNav() {
   const [acc, setAcc] = useState(null);        // mobile accordion
   const [search, setSearch] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hover, setHover] = useState(null);     // where the sliding pill sits
+  const votingOpen = useVotingOpen();
   /* How far down the page the reader is, 0 → 1, as a motion value: scrolling
      updates one transform on one element and re-renders nothing. The spring
      only takes the steps out of it — a mouse wheel moves the page in jumps,
@@ -174,8 +236,8 @@ export default function SiteNav() {
           WebkitBackdropFilter: scrolled ? 'blur(14px) saturate(140%)' : undefined,
           backdropFilter: scrolled ? 'blur(14px) saturate(140%)' : undefined,
           boxShadow: scrolled
-            ? '0 18px 44px -14px rgba(4,26,19,.62), 0 2px 8px -2px rgba(4,26,19,.30), inset 0 0 0 1px rgba(200,154,43,.34)'
-            : '0 12px 32px -12px rgba(4,26,19,.50), inset 0 0 0 1px rgba(200,154,43,.22)',
+            ? '0 18px 44px -14px rgba(4,26,19,.62), 0 2px 8px -2px rgba(4,26,19,.30), inset 0 0 0 1px rgba(200,154,43,.34), inset 0 1px 0 rgba(255,255,255,.07)'
+            : '0 12px 32px -12px rgba(4,26,19,.50), inset 0 0 0 1px rgba(200,154,43,.22), inset 0 1px 0 rgba(255,255,255,.07)',
           transition: 'box-shadow .35s ease',
         }}>
         {/* Logo, left on every breakpoint — where a reader looks for "home",
@@ -186,39 +248,107 @@ export default function SiteNav() {
             white page; placed straight onto the deep green it all but
             disappears. The disc gives it the light ground it was made for. */}
         <a href="/" aria-label="Tehreek-e-Nojawanan Roundu — home"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white
-            transition-transform duration-micro hover:scale-[1.04]"
-          style={{ boxShadow: 'inset 0 0 0 1px rgba(200,154,43,.45)' }}>
-          <img src="/tnr-logo.png" alt="TNR" className="h-9 w-9 object-contain" />
+          className="group flex shrink-0 items-center gap-2.5 rounded-full">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-white
+            transition-transform duration-micro group-hover:scale-[1.04]"
+            style={{ boxShadow: 'inset 0 0 0 1px rgba(200,154,43,.45), 0 0 0 3px rgba(200,154,43,.12)' }}>
+            <img src="/tnr-logo.png" alt="TNR" className="h-9 w-9 object-contain" />
+          </span>
+          {/* Wordmark — only where the bar has room (2xl), and it tucks away
+              once the page is scrolled so the capsule reads lighter. */}
+          <span aria-hidden="true"
+            className={`hidden overflow-hidden whitespace-nowrap leading-none transition-all duration-300 2xl:block
+              ${scrolled ? 'max-w-0 opacity-0' : 'max-w-[120px] pr-2 opacity-100'}`}>
+            <span className="block text-[14px] font-black tracking-[.16em] text-white">TNR</span>
+            <span className="mt-1 block text-[9.5px] font-bold uppercase tracking-[.2em] text-[#E8C976]">Roundu · GB</span>
+          </span>
         </a>
 
-        {/* Desktop nav */}
-        <nav className="mx-auto hidden items-center gap-0.5 xl:flex">
-          {NAV.map(n => {
+        {/* Desktop nav.
+
+            ONE PILL THAT SLIDES. The lighter capsule behind a link is a single
+            shared-layout element (layoutId), so it glides from the current
+            section to whatever the pointer or keyboard focus is on, and back
+            when it leaves — instead of every link flashing its own background.
+            The current section also carries a short gold underline.
+            MotionConfig "user" turns the glide into a cut for anyone who has
+            asked their system for reduced motion. */}
+        <MotionConfig reducedMotion="user">
+        <nav aria-label="Main" className="mx-auto hidden items-center gap-0.5 xl:flex"
+          onMouseLeave={() => setHover(null)}>
+          {NAV.map((n, idx) => {
             const active = activeLabel === n.label;
+            const lit = (hover ?? activeLabel) === n.label;
             /* No page of its own → its first built child, so the label is
                never a link to nowhere. All children still planned → null, and
                the branch below renders a button instead of a link. */
             const target = n.href || n.items?.find(i => !i.soon)?.href || null;
-            const cls = `flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-2 text-[12px]
-              font-semibold transition-colors duration-micro 2xl:px-2.5 2xl:text-[12.5px]
-              ${active ? 'bg-white/[.16] text-white'
-                : n.highlight ? 'text-[#E8C976] hover:bg-white/10 hover:text-[#F3E4B3]'
-                : 'text-white/75 hover:bg-white/10 hover:text-white'}`;
+            const live = n.highlight && votingOpen;
+            const cls = `relative z-0 flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12px]
+              font-semibold tracking-[.01em] outline-none transition-colors duration-200 2xl:px-2.5 2xl:text-[12.5px]
+              focus-visible:ring-2 focus-visible:ring-[#E6C36A]/70
+              ${lit || active ? 'text-white'
+                : n.highlight ? 'text-[#E8C976] hover:text-[#F3E4B3]'
+                : 'text-white/[.78] hover:text-white'}`;
             const chevron = n.items && (
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-                className={`opacity-60 transition-transform duration-micro ${open === n.label ? 'rotate-180' : ''}`}>
+                className={`opacity-60 transition-transform duration-200 ${open === n.label ? 'rotate-180' : ''}`}>
                 <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="3"
                   strokeLinecap="round" strokeLinejoin="round" /></svg>
             );
+            const deco = (
+              <>
+                {lit && (
+                  <motion.span layoutId="tnr-nav-pill" aria-hidden="true"
+                    className="absolute inset-0 -z-10 rounded-full"
+                    style={{ background: active ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.085)',
+                      boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.09)' }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 36, mass: 0.6 }} />
+                )}
+                {active && (
+                  <motion.span layoutId="tnr-nav-underline" aria-hidden="true"
+                    className="absolute bottom-[3px] left-3 right-3 h-[2px] rounded-full"
+                    style={{ background: 'linear-gradient(90deg,#C89A2B,#F3E4B3)' }} />
+                )}
+              </>
+            );
+            /* A pulsing red dot while voting is open — Election stops being
+               gold text and becomes something that is visibly happening. */
+            const liveDot = live && (
+              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:animate-none" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-red-500" />
+              </span>
+            );
+            const label = (
+              <>
+                {deco}{liveDot}{n.short || n.label}
+                {live && <span className="sr-only"> (voting open)</span>}
+                {chevron}
+              </>
+            );
+
+            /* Menus on the right half of the bar open leftwards, so a wide
+               panel never runs off the screen. */
+            const alignRight = idx >= Math.ceil(NAV.length / 2);
+            const feature = FEATURE[n.label];
+            const twoCols = (n.items?.length || 0) > 5;
+            const width = twoCols ? (feature ? 800 : 580) : (feature ? 530 : 320);
 
             return (
               <div key={n.label} className="relative"
-                onMouseEnter={() => n.items && setOpen(n.label)}
-                onMouseLeave={() => n.items && setOpen(null)}>
+                onMouseEnter={() => { setHover(n.label); if (n.items) setOpen(n.label); }}
+                onMouseLeave={() => n.items && setOpen(null)}
+                onFocus={() => { setHover(n.label); if (n.items) setOpen(n.label); }}
+                onBlur={(e) => {
+                  if (e.currentTarget.contains(e.relatedTarget)) return;
+                  setHover(null);
+                  setOpen(o => (o === n.label ? null : o));
+                }}>
                 {target ? (
-                  <a href={target} className={cls} aria-current={active ? 'page' : undefined}>
-                    {n.short || n.label}{chevron}
+                  <a href={target} className={cls} aria-current={active ? 'page' : undefined}
+                    aria-haspopup={n.items ? 'menu' : undefined} aria-expanded={n.items ? open === n.label : undefined}>
+                    {label}
                   </a>
                 ) : (
                   /* Every child is still planned, so there is nowhere to go.
@@ -227,7 +357,7 @@ export default function SiteNav() {
                   <button type="button" className={cls}
                     aria-expanded={open === n.label} aria-haspopup="menu"
                     onClick={() => setOpen(o => (o === n.label ? null : n.label))}>
-                    {n.short || n.label}{chevron}
+                    {label}
                   </button>
                 )}
 
@@ -235,29 +365,55 @@ export default function SiteNav() {
                   /* pt-3 rather than a margin: the padding keeps the panel
                      touching the trigger, so moving the pointer down into the
                      menu never crosses a gap that would close it. */
-                  <div className="absolute left-0 top-full w-60 pt-3" role="menu">
-                    <div className="animate-fade-up rounded-2xl border border-gray-100 bg-white py-2 shadow-2xl">
-                      {/* The section's own page, when it has one and the menu
-                          is not simply a list of its children. */}
-                      {n.href && (
-                        <a href={n.href}
-                          className="block border-b border-gray-50 px-4 py-2 text-sm font-bold text-[#0B6B4F]
-                            transition-colors duration-micro hover:bg-[#0B6B4F]/5">
-                          {n.label} overview
-                        </a>
-                      )}
-                      {n.items.map(item => (
-                        <NavLink key={item.label} item={item}
-                          className="block px-4 py-2 text-sm text-gray-600 transition-colors duration-micro
-                            hover:bg-[#0B6B4F]/5 hover:text-[#0B6B4F]" />
-                      ))}
-                    </div>
+                  <div className={`absolute top-full pt-3 ${alignRight ? 'right-0' : 'left-0'}`}>
+                    <motion.div role="menu" aria-label={n.label}
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="rounded-[22px] bg-white p-2.5"
+                      style={{ width, maxWidth: 'calc(100vw - 2rem)',
+                        transformOrigin: alignRight ? 'top right' : 'top left',
+                        boxShadow: '0 28px 64px -20px rgba(4,26,19,.45), 0 4px 14px -6px rgba(4,26,19,.18), 0 0 0 1px rgba(200,154,43,.18)' }}>
+                      <div className="flex items-center justify-between px-3 pb-1.5 pt-1">
+                        <span className="text-[10.5px] font-black uppercase tracking-[.18em] text-[#A07A1C]">{n.label}</span>
+                        {n.href && (
+                          <a href={n.href} className="group inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold text-[#0B6B4F]
+                            outline-none hover:bg-[#0B6B4F]/[.06] focus-visible:ring-2 focus-visible:ring-[#C89A2B]/60">
+                            Overview <ArrowRight size={13} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+                          </a>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <div className={`grid min-w-0 flex-1 content-start gap-0.5 ${twoCols ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                          {n.items.map(item => <MegaItem key={item.label} item={item} onNavigate={() => setOpen(null)} />)}
+                        </div>
+                        {feature && (
+                          <a href={feature.href}
+                            className="group relative flex w-[200px] shrink-0 flex-col justify-between gap-6 overflow-hidden rounded-2xl p-4 text-white
+                              outline-none focus-visible:ring-2 focus-visible:ring-[#C89A2B]"
+                            style={{ background: 'linear-gradient(155deg,#0F5A3E 0%,#0A3D2C 70%)',
+                              boxShadow: 'inset 0 0 0 1px rgba(200,154,43,.28)' }}>
+                            <img src="/tnr-logo.png" alt="" aria-hidden="true"
+                              className="pointer-events-none absolute -bottom-7 -right-7 h-28 w-28 object-contain opacity-[.09]" />
+                            <span className="text-[10px] font-black uppercase tracking-[.2em] text-[#E8C976]">Featured</span>
+                            <span className="relative">
+                              <span className="block text-[16px] font-black leading-snug">{feature.title}</span>
+                              <span className="mt-1.5 block text-[12px] leading-relaxed text-white/70">{feature.text}</span>
+                            </span>
+                            <span className="relative inline-flex items-center gap-1 text-[12.5px] font-bold text-[#F3E4B3]">
+                              {feature.cta}
+                              <ArrowRight size={14} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
+                            </span>
+                          </a>
+                        )}
+                      </div>
+                    </motion.div>
                   </div>
                 )}
               </div>
             );
           })}
         </nav>
+        </MotionConfig>
 
         {/* Right side */}
         <div className="ml-auto flex items-center gap-1.5">
