@@ -4,7 +4,7 @@ import {
   HeartHandshake, HeartPulse, Sparkles, FolderKanban, IdCard, UserPlus, SearchCheck, BarChart3,
   LogIn, ClipboardList, HandHeart, Briefcase, Award, Presentation, LayoutDashboard, Video,
   CalendarDays, PieChart, Map, Percent, Mountain, FileBarChart, Quote, Newspaper, Mail,
-  MessageSquare, AlertTriangle, LifeBuoy, HelpCircle, Medal, Megaphone,
+  MessageSquare, AlertTriangle, LifeBuoy, HelpCircle, Medal, Megaphone, Home,
 } from 'lucide-react';
 
 /* ── What the desktop mega-menu shows beside each link ─────────────────────────
@@ -100,4 +100,11 @@ export const FEATURE = {
   'Roundu Statistics': { title: 'Roundu in numbers', text: 'Population of every Union Council, 2026.', cta: 'Explore', href: '/statistics/population' },
   Media:        { title: 'Success stories', text: 'Real members, and what they achieved.', cta: 'Read', href: '/media/success-stories' },
   'Election Portal': { title: 'Your vote counts', text: 'Check your registration before polling day.', cta: 'Verify', href: '/vote' },
+};
+
+/* The icon beside each top-level section in the mobile drawer. */
+export const SECTION_ICON = {
+  Home, 'About TNR': Info, Leadership: Crown, Initiatives: Sparkles,
+  Membership: IdCard, Opportunities: Briefcase, 'TNR Virtual Hall': Video,
+  'Roundu Statistics': PieChart, Media: Newspaper, 'Election Portal': Vote, Contact: Mail,
 };

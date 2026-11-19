@@ -1,9 +1,10 @@
 'use client';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
-import { motion, useScroll, useSpring, MotionConfig } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
-import { LINK_META, DEFAULT_ICON, FEATURE } from './navMeta';
+import { motion, useScroll, useSpring, MotionConfig, AnimatePresence } from 'framer-motion';
+import { ArrowRight, Search as SearchIcon, X as XIcon, UserPlus, LayoutDashboard, Briefcase, Vote, Video, ChevronDown } from 'lucide-react';
+import { LINK_META, DEFAULT_ICON, FEATURE, SECTION_ICON } from './navMeta';
+import { useMemberSession } from './memberSession';
 import { NAV } from './navConfig';
 import AccountMenu from './AccountMenu';
 import SearchOverlay from '@/components/search/SearchOverlay';
@@ -37,24 +38,6 @@ import MobileBottomNav from './MobileBottomNav';
  *    on a touch screen as well as on hover.
  */
 const mont = { fontFamily: 'var(--font-mulish), Mulish, system-ui, sans-serif' };
-
-/* A dropdown entry. Planned pages render as a non-clickable row with a "Soon"
-   chip rather than a link to a 404 — the roadmap stays visible and honest. */
-function NavLink({ item, onNavigate, className }) {
-  /* "Soon" items are greyed to read as unavailable, but grey-on-grey was
-   * taking that to 2.3:1 — the label was decorative rather than legible, and
-   * anyone with low vision simply could not read which features are coming.
-   * gray-600 on gray-100 is 6.9:1 and still clearly muted beside a live link. */
-  if (item.soon) return (
-    <span className={`${className} flex items-center justify-between cursor-default text-gray-600`}
-      aria-disabled="true">
-      {item.label}
-      <span className="ml-2 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide
-        bg-gray-100 text-gray-600">Soon</span>
-    </span>
-  );
-  return <a href={item.href} onClick={onNavigate} className={className}>{item.label}</a>;
-}
 
 /* One entry in a desktop mega-menu: an icon tile, the label, and a short line
    under it. Planned pages keep the same shape, muted and with a "Soon" chip,
@@ -127,6 +110,23 @@ export default function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
   const [hover, setHover] = useState(null);     // where the sliding pill sits
   const votingOpen = useVotingOpen();
+  const me = useMemberSession();                // for the drawer's first tile
+  const burgerRef = useRef(null);
+  const closeRef = useRef(null);
+  const wasOpen = useRef(false);
+  /* Focus follows the drawer: onto its close button when it opens, back to
+     the menu button when it closes, so a keyboard or screen-reader user is
+     never left focused on something hidden behind it. */
+  useEffect(() => {
+    if (mobile) { wasOpen.current = true; setTimeout(() => closeRef.current?.focus(), 30); }
+    else if (wasOpen.current) { wasOpen.current = false; burgerRef.current?.focus(); }
+  }, [mobile]);
+  const openDrawer = () => {
+    // The section the visitor is in starts expanded.
+    const cur = NAV.find(x => x.label === activeLabel);
+    setAcc(cur?.items ? cur.label : null);
+    setMobile(true);
+  };
   /* How far down the page the reader is, 0 → 1, as a motion value: scrolling
      updates one transform on one element and re-renders nothing. The spring
      only takes the steps out of it — a mouse wheel moves the page in jumps,
@@ -435,12 +435,12 @@ export default function SiteNav() {
               and the desktop header keeps its account menu exactly as it
               was. Members only — see the file. */}
           <NotificationBell className="hidden md:grid xl:hidden" />
-          <button type="button" onClick={() => setMobile(m => !m)}
-            aria-label="Menu" aria-expanded={mobile}
-            className="grid h-10 w-10 place-items-center rounded-full text-white
-              transition-colors duration-micro hover:bg-white/10 xl:hidden">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="2"
+          <button type="button" ref={burgerRef} onClick={() => (mobile ? setMobile(false) : openDrawer())}
+            aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog"
+            className="grid h-10 w-10 place-items-center rounded-full text-white ring-1 ring-white/15
+              bg-white/[.06] transition-colors duration-micro hover:bg-white/[.12] xl:hidden">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 7h16M4 12h11M4 17h16" stroke="currentColor" strokeWidth="2"
                 strokeLinecap="round" /></svg>
           </button>
         </div>
@@ -469,66 +469,199 @@ export default function SiteNav() {
         pinned to top-[61px] — a hard-coded guess at the header's height, which
         the capsule has now changed. Owning the full screen removes the magic
         number for good. */}
+    {/* Mobile menu — a full-screen deep-green sheet in the capsule's own
+        palette: brand header, search, four quick actions, the sections as
+        one card of expandable rows (each link with its icon and a one-line
+        description, the same data as the desktop mega-menus), and the
+        account card at the foot. It slides in, every expand animates, and
+        all of it is a cut instead for reduced-motion users. */}
+    <MotionConfig reducedMotion="user">
+    <AnimatePresence>
     {mobile && (
-      <div className="tnr-drawer fixed inset-0 z-[60] overflow-y-auto overscroll-contain bg-white xl:hidden"
-        style={mont}>
-        <div className="sticky top-0 flex items-center gap-2 px-4 py-3"
-          style={{ background: 'linear-gradient(100deg,#0A3D2C,#0E5138 55%,#0A3D2C)' }}>
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-white">
-            <img src="/tnr-logo.png" alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
-          </span>
-          <span className="text-[13px] font-bold uppercase tracking-wide text-white">Menu</span>
-          <button type="button" onClick={() => setMobile(false)} aria-label="Close menu"
-            className="ml-auto grid h-10 w-10 place-items-center rounded-full text-white
-              transition-colors duration-micro hover:bg-white/10">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2"
-                strokeLinecap="round" /></svg>
-          </button>
-        </div>
+      <motion.div key="tnr-drawer" role="dialog" aria-modal="true" aria-label="Site menu"
+        className="fixed inset-0 z-[60] flex flex-col xl:hidden" style={mont}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}>
+        <div aria-hidden="true" className="absolute inset-0"
+          style={{ background: 'radial-gradient(120% 55% at 100% 0%, rgba(200,154,43,.18), transparent 55%), '
+            + 'linear-gradient(165deg,#0F5A3E 0%,#0A3D2C 45%,#06291D 100%)' }} />
+        <img src="/tnr-logo.png" alt="" aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 -right-20 h-80 w-80 object-contain opacity-[.045]" />
 
-        {NAV.map(n => (
-          <div key={n.label} className="border-b border-gray-50">
-            {n.items ? (
-              <>
-                <button onClick={() => setAcc(acc === n.label ? null : n.label)}
-                  aria-expanded={acc === n.label}
-                  className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold
-                    uppercase tracking-wide text-gray-700">
-                  {n.label}
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"
-                    className={`transition ${acc === n.label ? 'rotate-180' : ''}`}>
-                    <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="3"
-                      strokeLinecap="round" strokeLinejoin="round" /></svg>
-                </button>
-                {acc === n.label && (
-                  <div className="tnr-drawer-sub bg-gray-50/60 pb-2">
-                    {n.href && <a href={n.href} onClick={() => setMobile(false)}
-                      className="block px-7 py-2 text-sm font-semibold text-[#0B6B4F]">Open {n.label} →</a>}
-                    {n.items.map(item => (
-                      <NavLink key={item.label} item={item} onNavigate={() => setMobile(false)}
-                        className="block px-7 py-2.5 text-sm text-gray-600" />
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <a href={n.href} onClick={() => setMobile(false)}
-                className="block px-4 py-3 text-sm font-semibold uppercase tracking-wide text-gray-700">
-                {n.label}
-              </a>
-            )}
+        <motion.div className="relative flex min-h-0 flex-1 flex-col"
+          initial={{ x: 28 }} animate={{ x: 0 }} exit={{ x: 28 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 38 }}>
+          {/* Brand header */}
+          <div className="flex items-center gap-3 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+            <a href="/" onClick={() => setMobile(false)} className="flex min-w-0 items-center gap-3">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white"
+                style={{ boxShadow: 'inset 0 0 0 1px rgba(200,154,43,.45), 0 0 0 3px rgba(200,154,43,.14)' }}>
+                <img src="/tnr-logo.png" alt="" aria-hidden="true" className="h-9 w-9 object-contain" />
+              </span>
+              <span className="min-w-0 leading-none">
+                <span className="block text-[15px] font-black tracking-[.16em] text-white">TNR</span>
+                <span className="mt-1 block truncate text-[10.5px] font-bold uppercase tracking-[.14em] text-[#E8C976]">
+                  Tehreek-e-Nojawanan Roundu</span>
+              </span>
+            </a>
+            <button type="button" ref={closeRef} onClick={() => setMobile(false)} aria-label="Close menu"
+              className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[.07] text-white
+                ring-1 ring-white/15 transition-colors hover:bg-white/[.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6C36A]">
+              <XIcon size={20} aria-hidden="true" />
+            </button>
           </div>
-        ))}
 
-        {/* At the foot of the drawer, so someone who scrolls the whole menu
-            still finds a way in without going back to the top. Shows the
-            member's own links once they are signed in. */}
-        <div className="space-y-2.5 p-4">
-          <AccountMenu variant="mobile" onNavigate={() => setMobile(false)} />
-        </div>
-      </div>
+          {/* Search */}
+          <div className="px-4">
+            <button type="button" onClick={() => { setMobile(false); setSearch(true); }}
+              className="flex w-full items-center gap-3 rounded-2xl bg-white/[.07] px-4 py-3 text-left text-[14px]
+                text-white/60 ring-1 ring-white/10 transition-colors hover:bg-white/[.1]">
+              <SearchIcon size={17} aria-hidden="true" className="text-[#E8C976]" />
+              Search members, news, opportunities…
+            </button>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-4">
+            {/* Quick actions */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {[
+                me ? { href: '/member/dashboard', label: 'My Portal', sub: 'Your member area', Icon: LayoutDashboard, gold: true }
+                   : { href: '/membership/apply', label: 'Join TNR', sub: 'Become a member', Icon: UserPlus, gold: true },
+                { href: '/opportunities', label: 'Opportunities', sub: 'Open now', Icon: Briefcase },
+                { href: '/election-portal', label: 'Election', sub: votingOpen ? 'Voting is open' : 'Portal', Icon: Vote, live: votingOpen },
+                { href: '/virtual-hall', label: 'Virtual Hall', sub: 'Meet online', Icon: Video },
+              ].map(t => (
+                <a key={t.href} href={t.href} onClick={() => setMobile(false)}
+                  className={`relative flex flex-col gap-3 overflow-hidden rounded-2xl p-3.5 ring-1 transition-transform active:scale-[.98]
+                    ${t.gold ? 'text-[#2E2003] ring-[#F4DC9A]/60' : 'bg-white/[.06] text-white ring-white/10'}`}
+                  style={t.gold ? { background: 'linear-gradient(160deg,#F4DC9A,#D4A72C)',
+                    boxShadow: '0 10px 24px -12px rgba(212,167,44,.7)' } : undefined}>
+                  <span className={`grid h-9 w-9 place-items-center rounded-xl
+                    ${t.gold ? 'bg-white/40' : 'bg-white/[.08] text-[#E8C976]'}`}>
+                    <t.Icon size={18} aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="flex items-center gap-1.5 text-[14px] font-black leading-tight">
+                      {t.label}
+                      {t.live && (
+                        <span className="relative flex h-2 w-2" aria-hidden="true">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:animate-none" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                        </span>
+                      )}
+                    </span>
+                    <span className={`mt-0.5 block text-[12px] ${t.gold ? 'text-[#2E2003]/70' : 'text-white/55'}`}>{t.sub}</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+
+            <div className="mb-2 mt-6 px-1 text-[10.5px] font-black uppercase tracking-[.2em] text-[#E8C976]/90">Explore TNR</div>
+
+            {/* Sections */}
+            <div className="overflow-hidden rounded-3xl bg-white/[.045] ring-1 ring-white/10">
+              {NAV.map((n, i) => {
+                const SIcon = SECTION_ICON[n.label] || DEFAULT_ICON;
+                const isActive = activeLabel === n.label;
+                const isOpen = acc === n.label;
+                const rowCls = `relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors
+                  ${i ? 'border-t border-white/[.07]' : ''} ${isOpen ? 'bg-white/[.05]' : 'hover:bg-white/[.04]'}`;
+                const icon = (
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors
+                    ${isActive ? 'bg-[#E6C36A] text-[#2E2003]' : 'bg-white/[.08] text-[#E8C976]'}`}>
+                    <SIcon size={17} aria-hidden="true" />
+                  </span>
+                );
+                const bar = isActive && <span aria-hidden="true" className="absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-[#E6C36A]" />;
+                const live = n.highlight && votingOpen && (
+                  <span className="ml-1 rounded-full bg-red-500/90 px-1.5 py-[1px] text-[9.5px] font-black uppercase tracking-wide text-white">Live</span>
+                );
+                if (!n.items) return (
+                  <a key={n.label} href={n.href} onClick={() => setMobile(false)} className={rowCls}
+                    aria-current={isActive ? 'page' : undefined}>
+                    {bar}{icon}
+                    <span className="flex-1 text-[15px] font-bold text-white">{n.label}</span>
+                    <ArrowRight size={16} aria-hidden="true" className="text-white/35" />
+                  </a>
+                );
+                const liveCount = n.items.filter(x => !x.soon).length;
+                return (
+                  <div key={n.label}>
+                    <button type="button" onClick={() => setAcc(isOpen ? null : n.label)}
+                      aria-expanded={isOpen} className={rowCls}>
+                      {bar}{icon}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center text-[15px] font-bold text-white">{n.label}{live}</span>
+                        <span className="block text-[12px] text-white/45">{liveCount} {liveCount === 1 ? 'page' : 'pages'}</span>
+                      </span>
+                      <ChevronDown size={18} aria-hidden="true"
+                        className={`text-white/50 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div key="sub" className="overflow-hidden"
+                          initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}>
+                          <div className="space-y-0.5 px-2 pb-3 pt-1">
+                            {n.href && (
+                              <a href={n.href} onClick={() => setMobile(false)}
+                                className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-bold text-[#E8C976] hover:bg-white/[.05]">
+                                Open {n.short || n.label} overview <ArrowRight size={14} aria-hidden="true" />
+                              </a>
+                            )}
+                            {n.items.map(item => {
+                              const meta = LINK_META[item.href] || {};
+                              const IIcon = meta.icon || DEFAULT_ICON;
+                              const inner = (
+                                <>
+                                  <IIcon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${item.soon ? 'text-white/25' : 'text-white/55'}`} />
+                                  <span className="min-w-0 flex-1">
+                                    <span className={`flex items-center gap-1.5 text-[14px] font-semibold leading-snug ${item.soon ? 'text-white/45' : 'text-white/90'}`}>
+                                      {item.label}
+                                      {item.soon && <span className="rounded-full bg-white/10 px-1.5 py-[1px] text-[9px] font-bold uppercase tracking-wide text-white/60">Soon</span>}
+                                    </span>
+                                    {meta.desc && <span className="block text-[12px] text-white/40">{meta.desc}</span>}
+                                  </span>
+                                </>
+                              );
+                              return item.soon ? (
+                                <span key={item.label} aria-disabled="true" className="flex items-start gap-3 rounded-xl px-3 py-2.5">{inner}</span>
+                              ) : (
+                                <a key={item.label} href={item.href} onClick={() => setMobile(false)}
+                                  className="flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-white/[.06] active:bg-white/[.09]">
+                                  {inner}
+                                </a>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Account — a light card, so the member's own buttons keep the
+                look they have everywhere else. Shows the member's links once
+                they are signed in. */}
+            <div className="mt-6 space-y-2.5 rounded-3xl bg-white p-4 shadow-[0_18px_40px_-20px_rgba(0,0,0,.6)]">
+              <div className="px-1 text-[10.5px] font-black uppercase tracking-[.18em] text-[#A07A1C]">
+                {me ? 'Your account' : 'Members'}
+              </div>
+              <AccountMenu variant="mobile" onNavigate={() => setMobile(false)} />
+            </div>
+
+            <div className="mt-6 text-center text-[12px] leading-relaxed text-white/45">
+              <div>www.mytnr.org · info@mytnr.org</div>
+              <div>© {new Date().getFullYear()} Tehreek-e-Nojawanan Roundu</div>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
     )}
+    </AnimatePresence>
+    </MotionConfig>
 
     {/* Phones only: HOME | FEED | ACCOUNT. Hidden by the stylesheet from md up,
         so tablets and desktops are untouched. */}
