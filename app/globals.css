@@ -1258,3 +1258,8 @@ html {
 /* White buttons inside the green cards (e.g. "Choose file") keep dark text —
    the green-card rule otherwise paints every <label> cream. */
 .tnr-doc-light.tnr-doc-light.tnr-doc-light label[class*="bg-white"] { color: #111111; }
+
+/* While the mobile menu is open nothing else floats over it. */
+body.tnr-menu-open .tnr-ai-fab,
+body.tnr-menu-open .tnr-ai-panel,
+body.tnr-menu-open .tnr-back-to-top { display: none !important; }

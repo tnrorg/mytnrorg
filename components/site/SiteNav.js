@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { motion, useScroll, useSpring, MotionConfig, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Search as SearchIcon, X as XIcon, UserPlus, LayoutDashboard, Briefcase, Vote, Video, ChevronDown } from 'lucide-react';
+import { ArrowRight, Search as SearchIcon, X as XIcon, ChevronDown } from 'lucide-react';
 import { LINK_META, DEFAULT_ICON, FEATURE, SECTION_ICON } from './navMeta';
 import { useMemberSession } from './memberSession';
 import { NAV } from './navConfig';
@@ -110,7 +110,7 @@ export default function SiteNav() {
   const [scrolled, setScrolled] = useState(false);
   const [hover, setHover] = useState(null);     // where the sliding pill sits
   const votingOpen = useVotingOpen();
-  const me = useMemberSession();                // for the drawer's first tile
+  const me = useMemberSession();                // the drawer's account card heading
   const burgerRef = useRef(null);
   const closeRef = useRef(null);
   const wasOpen = useRef(false);
@@ -199,7 +199,11 @@ export default function SiteNav() {
   // Full-screen mobile menu: stop the page behind it from scrolling.
   useEffect(() => {
     document.body.style.overflow = mobile ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    /* The floating AI button and Back-to-top sit above everything else on
+       the page; while the menu is open they are hidden, so nothing floats
+       over the menu (see .tnr-menu-open in globals.css). */
+    document.body.classList.toggle('tnr-menu-open', mobile);
+    return () => { document.body.style.overflow = ''; document.body.classList.remove('tnr-menu-open'); };
   }, [mobile]);
 
   return (
@@ -469,97 +473,59 @@ export default function SiteNav() {
         pinned to top-[61px] — a hard-coded guess at the header's height, which
         the capsule has now changed. Owning the full screen removes the magic
         number for good. */}
-    {/* Mobile menu — a full-screen deep-green sheet in the capsule's own
-        palette: brand header, search, four quick actions, the sections as
-        one card of expandable rows (each link with its icon and a one-line
-        description, the same data as the desktop mega-menus), and the
-        account card at the foot. It slides in, every expand animates, and
+    {/* Mobile menu — a full-screen white sheet: brand header, search, the
+        sections as one deep-green card of expandable rows (each link with
+        its icon and a one-line description, the same data as the desktop
+        mega-menus), and the account card at the foot. It slides in, every expand animates, and
         all of it is a cut instead for reduced-motion users. */}
     <MotionConfig reducedMotion="user">
     <AnimatePresence>
     {mobile && (
       <motion.div key="tnr-drawer" role="dialog" aria-modal="true" aria-label="Site menu"
-        className="fixed inset-0 z-[60] flex flex-col xl:hidden" style={mont}
+        className="fixed inset-0 z-[90] flex flex-col bg-white xl:hidden" style={mont}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}>
-        <div aria-hidden="true" className="absolute inset-0"
-          style={{ background: 'radial-gradient(120% 55% at 100% 0%, rgba(200,154,43,.18), transparent 55%), '
-            + 'linear-gradient(165deg,#0F5A3E 0%,#0A3D2C 45%,#06291D 100%)' }} />
-        <img src="/tnr-logo.png" alt="" aria-hidden="true"
-          className="pointer-events-none absolute -bottom-20 -right-20 h-80 w-80 object-contain opacity-[.045]" />
 
         <motion.div className="relative flex min-h-0 flex-1 flex-col"
-          initial={{ x: 28 }} animate={{ x: 0 }} exit={{ x: 28 }}
+          initial={{ x: 20 }} animate={{ x: 0 }} exit={{ x: 20 }}
           transition={{ type: 'spring', stiffness: 380, damping: 38 }}>
           {/* Brand header */}
-          <div className="flex items-center gap-3 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+          <div className="flex items-center gap-3 border-b border-gray-100 px-4 pb-3 pt-[max(.85rem,env(safe-area-inset-top))]">
             <a href="/" onClick={() => setMobile(false)} className="flex min-w-0 items-center gap-3">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white"
-                style={{ boxShadow: 'inset 0 0 0 1px rgba(200,154,43,.45), 0 0 0 3px rgba(200,154,43,.14)' }}>
+                style={{ boxShadow: 'inset 0 0 0 1px rgba(200,154,43,.5)' }}>
                 <img src="/tnr-logo.png" alt="" aria-hidden="true" className="h-9 w-9 object-contain" />
               </span>
               <span className="min-w-0 leading-none">
-                <span className="block text-[15px] font-black tracking-[.16em] text-white">TNR</span>
-                <span className="mt-1 block truncate text-[10.5px] font-bold uppercase tracking-[.14em] text-[#E8C976]">
+                <span className="block text-[15px] font-black tracking-[.14em] text-[#0A3D2C]">TNR</span>
+                <span className="mt-1 block truncate text-[10.5px] font-bold uppercase tracking-[.12em] text-[#8A6A12]">
                   Tehreek-e-Nojawanan Roundu</span>
               </span>
             </a>
             <button type="button" ref={closeRef} onClick={() => setMobile(false)} aria-label="Close menu"
-              className="ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[.07] text-white
-                ring-1 ring-white/15 transition-colors hover:bg-white/[.14] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6C36A]">
+              className="ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gray-100 text-[#0A3D2C]
+                transition-colors hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C89A2B]">
               <XIcon size={20} aria-hidden="true" />
             </button>
           </div>
 
           {/* Search */}
-          <div className="px-4">
+          <div className="px-4 pt-3">
             <button type="button" onClick={() => { setMobile(false); setSearch(true); }}
-              className="flex w-full items-center gap-3 rounded-2xl bg-white/[.07] px-4 py-3 text-left text-[14px]
-                text-white/60 ring-1 ring-white/10 transition-colors hover:bg-white/[.1]">
-              <SearchIcon size={17} aria-hidden="true" className="text-[#E8C976]" />
+              className="flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-left text-[14px]
+                text-gray-500 transition-colors hover:bg-gray-100">
+              <SearchIcon size={17} aria-hidden="true" className="text-[#0B6B4F]" />
               Search members, news, opportunities…
             </button>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-4">
-            {/* Quick actions */}
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                me ? { href: '/member/dashboard', label: 'My Portal', sub: 'Your member area', Icon: LayoutDashboard, gold: true }
-                   : { href: '/membership/apply', label: 'Join TNR', sub: 'Become a member', Icon: UserPlus, gold: true },
-                { href: '/opportunities', label: 'Opportunities', sub: 'Open now', Icon: Briefcase },
-                { href: '/election-portal', label: 'Election', sub: votingOpen ? 'Voting is open' : 'Portal', Icon: Vote, live: votingOpen },
-                { href: '/virtual-hall', label: 'Virtual Hall', sub: 'Meet online', Icon: Video },
-              ].map(t => (
-                <a key={t.href} href={t.href} onClick={() => setMobile(false)}
-                  className={`relative flex flex-col gap-3 overflow-hidden rounded-2xl p-3.5 ring-1 transition-transform active:scale-[.98]
-                    ${t.gold ? 'text-[#2E2003] ring-[#F4DC9A]/60' : 'bg-white/[.06] text-white ring-white/10'}`}
-                  style={t.gold ? { background: 'linear-gradient(160deg,#F4DC9A,#D4A72C)',
-                    boxShadow: '0 10px 24px -12px rgba(212,167,44,.7)' } : undefined}>
-                  <span className={`grid h-9 w-9 place-items-center rounded-xl
-                    ${t.gold ? 'bg-white/40' : 'bg-white/[.08] text-[#E8C976]'}`}>
-                    <t.Icon size={18} aria-hidden="true" />
-                  </span>
-                  <span>
-                    <span className="flex items-center gap-1.5 text-[14px] font-black leading-tight">
-                      {t.label}
-                      {t.live && (
-                        <span className="relative flex h-2 w-2" aria-hidden="true">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:animate-none" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
-                        </span>
-                      )}
-                    </span>
-                    <span className={`mt-0.5 block text-[12px] ${t.gold ? 'text-[#2E2003]/70' : 'text-white/55'}`}>{t.sub}</span>
-                  </span>
-                </a>
-              ))}
-            </div>
-
-            <div className="mb-2 mt-6 px-1 text-[10.5px] font-black uppercase tracking-[.2em] text-[#E8C976]/90">Explore TNR</div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-5">
+            <div className="mb-2 px-1 text-[10.5px] font-black uppercase tracking-[.18em] text-[#8A6A12]">Menu</div>
 
             {/* Sections */}
-            <div className="overflow-hidden rounded-3xl bg-white/[.045] ring-1 ring-white/10">
+            <div className="overflow-hidden rounded-2xl"
+              style={{ background: 'linear-gradient(180deg,#0E5138 0%,#0A3D2C 100%)',
+                boxShadow: '0 14px 30px -18px rgba(4,26,19,.55), inset 0 0 0 1px rgba(200,154,43,.22)' }}>
               {NAV.map((n, i) => {
                 const SIcon = SECTION_ICON[n.label] || DEFAULT_ICON;
                 const isActive = activeLabel === n.label;
@@ -592,7 +558,8 @@ export default function SiteNav() {
                       {bar}{icon}
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center text-[15px] font-bold text-white">{n.label}{live}</span>
-                        <span className="block text-[12px] text-white/45">{liveCount} {liveCount === 1 ? 'page' : 'pages'}</span>
+                        <span className="block text-[12px] text-white/50">
+                          {liveCount ? `${liveCount} ${liveCount === 1 ? 'page' : 'pages'}` : 'Coming soon'}</span>
                       </span>
                       <ChevronDown size={18} aria-hidden="true"
                         className={`text-white/50 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
@@ -645,14 +612,14 @@ export default function SiteNav() {
             {/* Account — a light card, so the member's own buttons keep the
                 look they have everywhere else. Shows the member's links once
                 they are signed in. */}
-            <div className="mt-6 space-y-2.5 rounded-3xl bg-white p-4 shadow-[0_18px_40px_-20px_rgba(0,0,0,.6)]">
+            <div className="mt-5 space-y-2.5 rounded-2xl border border-gray-100 bg-white p-4">
               <div className="px-1 text-[10.5px] font-black uppercase tracking-[.18em] text-[#A07A1C]">
                 {me ? 'Your account' : 'Members'}
               </div>
               <AccountMenu variant="mobile" onNavigate={() => setMobile(false)} />
             </div>
 
-            <div className="mt-6 text-center text-[12px] leading-relaxed text-white/45">
+            <div className="mt-5 text-center text-[12px] leading-relaxed text-gray-500">
               <div>www.mytnr.org · info@mytnr.org</div>
               <div>© {new Date().getFullYear()} Tehreek-e-Nojawanan Roundu</div>
             </div>
