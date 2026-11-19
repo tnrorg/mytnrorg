@@ -513,16 +513,28 @@ export default function SiteNav() {
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-5">
             <div className="mb-2 px-1 text-[10.5px] font-black uppercase tracking-[.18em] text-[#8A6A12]">Menu</div>
 
-            {/* Sections */}
-            <div className="overflow-hidden rounded-2xl"
-              style={{ background: 'linear-gradient(180deg,#0E5138 0%,#0A3D2C 100%)',
-                boxShadow: '0 14px 30px -18px rgba(4,26,19,.55), inset 0 0 0 1px rgba(200,154,43,.22)' }}>
+            {/* Sections — each its own green card, white space between, and
+                on opening they reveal one after another from the first to the
+                last (a short stagger; a plain fade with reduced motion). */}
+            <div className="space-y-2.5">
               {NAV.map((n, i) => {
+                /* A plain function, not a component: a component declared in the
+                   loop would be a new type every render and remount — replaying
+                   the reveal on every tap. */
+                const card = (children) => (
+                  <motion.div key={n.label} className="overflow-hidden rounded-2xl"
+                    initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.05 + i * 0.045, duration: 0.34, ease: [0.2, 0.8, 0.2, 1] }}
+                    style={{ background: 'linear-gradient(180deg,#0E5138 0%,#0A3D2C 100%)',
+                      boxShadow: '0 8px 20px -14px rgba(4,26,19,.55), inset 0 0 0 1px rgba(200,154,43,.28)' }}>
+                    {children}
+                  </motion.div>
+                );
                 const SIcon = SECTION_ICON[n.label] || DEFAULT_ICON;
                 const isActive = activeLabel === n.label;
                 const isOpen = acc === n.label;
                 const rowCls = `relative flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors
-                  ${i ? 'border-t border-white/[.07]' : ''} ${isOpen ? 'bg-white/[.05]' : 'hover:bg-white/[.04]'}`;
+                  ${isOpen ? 'bg-white/[.05]' : 'hover:bg-white/[.04] active:bg-white/[.07]'}`;
                 const icon = (
                   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors
                     ${isActive ? 'bg-[#E6C36A] text-[#2E2003]' : 'bg-white/[.08] text-[#E8C976]'}`}>
@@ -533,17 +545,17 @@ export default function SiteNav() {
                 const live = n.highlight && votingOpen && (
                   <span className="ml-1 rounded-full bg-red-500/90 px-1.5 py-[1px] text-[9.5px] font-black uppercase tracking-wide text-white">Live</span>
                 );
-                if (!n.items) return (
-                  <a key={n.label} href={n.href} onClick={() => setMobile(false)} className={rowCls}
-                    aria-current={isActive ? 'page' : undefined}>
-                    {bar}{icon}
-                    <span className="flex-1 text-[15px] font-bold text-white">{n.label}</span>
-                    <ArrowRight size={16} aria-hidden="true" className="text-white/35" />
-                  </a>
+                if (!n.items) return card(
+                    <a href={n.href} onClick={() => setMobile(false)} className={rowCls}
+                      aria-current={isActive ? 'page' : undefined}>
+                      {bar}{icon}
+                      <span className="flex-1 text-[15px] font-bold text-white">{n.label}</span>
+                      <ArrowRight size={16} aria-hidden="true" className="text-white/35" />
+                    </a>
                 );
                 const liveCount = n.items.filter(x => !x.soon).length;
-                return (
-                  <div key={n.label}>
+                return card(
+                  <>
                     <button type="button" onClick={() => setAcc(isOpen ? null : n.label)}
                       aria-expanded={isOpen} className={rowCls}>
                       {bar}{icon}
@@ -595,7 +607,7 @@ export default function SiteNav() {
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </div>
+                  </>
                 );
               })}
             </div>
@@ -603,12 +615,14 @@ export default function SiteNav() {
             {/* Account — a light card, so the member's own buttons keep the
                 look they have everywhere else. Shows the member's links once
                 they are signed in. */}
-            <div className="mt-5 space-y-2.5 rounded-2xl border border-gray-100 bg-white p-4">
+            <motion.div className="mt-5 space-y-2.5 rounded-2xl border border-gray-100 bg-white p-4"
+              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.05 + NAV.length * 0.045, duration: 0.34, ease: [0.2, 0.8, 0.2, 1] }}>
               <div className="px-1 text-[10.5px] font-black uppercase tracking-[.18em] text-[#A07A1C]">
                 {me ? 'Your account' : 'Members'}
               </div>
               <AccountMenu variant="mobile" onNavigate={() => setMobile(false)} />
-            </div>
+            </motion.div>
 
             <div className="mt-5 text-center text-[12px] leading-relaxed text-gray-500">
               <div>www.mytnr.org · info@mytnr.org</div>
