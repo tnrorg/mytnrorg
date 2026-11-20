@@ -37,7 +37,7 @@ export const NAV = [
     live('Constitution', '/about/constitution'),
     live('Governance Structure', '/about/governance'),
     live('Code of Conduct', '/about/code-of-conduct'),
-    soon('History of TNR', '/about/history'),
+    live('History of TNR', '/about/history'),
   ]},
 
   { label: 'Leadership', href: '/about/executive-committee', items: [
@@ -48,9 +48,9 @@ export const NAV = [
     live('University Ambassadors', '/about/university-ambassadors'),
     live('Apply for an Executive Position', '/cec/apply'),
     live('Office Bearers', '/about/office-bearers'),
-    soon('Election Committee', '/about/election-committee'),
-    soon('Previous Leadership', '/about/previous-leadership'),
-    soon("President's Message", '/about/presidents-message'),
+    live('Election Committee', '/about/election-committee'),
+    live('Previous Leadership', '/about/previous-leadership'),
+    live("President's Message", '/about/presidents-message'),
   ]},
 
   /* Every initiative page is built (app/initiatives). Text and activities
@@ -71,8 +71,8 @@ export const NAV = [
     live('Verify Membership', '/membership/verify'),
     live('Members Analytics', '/members'),
     live('Member Login', '/member/login'),
-    soon('Eligibility & Guidelines', '/membership/eligibility'),
-    soon('Volunteer With TNR', '/volunteer'),
+    live('Eligibility & Guidelines', '/membership/eligibility'),
+    live('Volunteer With TNR', '/volunteer'),
   ]},
 
   /* Points at the PUBLIC board, not the member portal.
@@ -106,19 +106,20 @@ export const NAV = [
     live('Member Login', '/member/login'),
   ]},
 
-  // The first entry is live and computed from membership records. The rest are
-  // district-level facts about Roundu that member data cannot answer — they
-  // need official sources, so they stay marked as planned.
+  // Membership figures are computed from records. Literacy, Health and Tourism
+  // are district-level facts member data cannot answer: an admin publishes
+  // them, with their source, in Admin → Site Pages, and until then each page
+  // says it is being prepared. Interactive Reports links every dashboard.
   { label: 'Roundu Statistics', short: 'Statistics', href: '/statistics', items: [
     live('TNR Membership in Numbers', '/statistics'),
     live('Education Statistics', '/statistics/education'),
     live('Employment Statistics', '/statistics/employment'),
     live('Projects Statistics', '/statistics/projects'),
     live('Population', '/statistics/population'),
-    soon('Literacy Rate', '/statistics/literacy'),
-    soon('Health Statistics', '/statistics/health'),
-    soon('Tourism Statistics', '/statistics/tourism'),
-    soon('Interactive Reports', '/statistics/reports'),
+    live('Literacy Rate', '/statistics/literacy'),
+    live('Health Statistics', '/statistics/health'),
+    live('Tourism Statistics', '/statistics/tourism'),
+    live('Interactive Reports', '/statistics/reports'),
   ]},
 
   /* Media carries no `soon` entries: every item below is a page that exists.
@@ -154,27 +155,26 @@ export const NAV = [
   ]},
 
   { label: 'Contact', items: [
-    // All four are built and reach the same inbox; only the FAQ page is still
-    // to come. A "Soon" chip on a page that exists is worse than no chip —
-    // it tells people not to bother clicking.
+    // All four forms reach the same inbox. Help Centre & FAQs is a Site Page
+    // (Admin → Site Pages) with a built-in default.
     live('Contact Us', '/contact'),
     live('Feedback', '/contact/feedback'),
     live('Complaints', '/contact/complaints'),
     live('Technical Support', '/contact/support'),
-    soon('Help Centre & FAQs', '/help'),
+    live('Help Centre & FAQs', '/help'),
   ]},
 ];
 
-// Footer legal / policy links. Live governance documents point at the real
-// About pages; the rest are marked soon for the same reason as above.
+// Footer legal / policy links. Privacy, Terms and Accessibility are Site Pages
+// (Admin → Site Pages) with built-in defaults; Site Map is generated from NAV.
 export const FOOTER_LINKS = [
   live('Constitution', '/about/constitution'),
   live('Code of Conduct', '/about/code-of-conduct'),
   live('Governance', '/about/governance'),
-  soon('Privacy Policy', '/legal/privacy'),
-  soon('Terms & Conditions', '/legal/terms'),
-  soon('Accessibility', '/legal/accessibility'),
-  soon('Sitemap', '/sitemap'),
+  live('Privacy Policy', '/legal/privacy'),
+  live('Terms & Conditions', '/legal/terms'),
+  live('Accessibility', '/legal/accessibility'),
+  live('Site Map', '/site-map'),
 ];
 
 /** Flattened list of routes still to be built — handy for a roadmap page. */

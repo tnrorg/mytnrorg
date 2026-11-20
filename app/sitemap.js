@@ -60,6 +60,22 @@ const STATIC_ROUTES = [
   ['/contact',                      0.5, 'yearly'],
   ['/election-portal',              0.5, 'weekly'],
   ['/results',                      0.5, 'weekly'],
+  // Pages that replaced the navbar's "Soon" items.
+  ['/about/history',                0.6, 'monthly'],
+  ['/about/election-committee',     0.5, 'monthly'],
+  ['/about/previous-leadership',    0.5, 'monthly'],
+  ['/about/presidents-message',     0.6, 'monthly'],
+  ['/membership/eligibility',       0.7, 'monthly'],
+  ['/volunteer',                    0.6, 'weekly'],
+  ['/statistics/literacy',          0.5, 'monthly'],
+  ['/statistics/health',            0.5, 'monthly'],
+  ['/statistics/tourism',           0.5, 'monthly'],
+  ['/statistics/reports',           0.6, 'monthly'],
+  ['/help',                         0.6, 'monthly'],
+  ['/legal/privacy',                0.3, 'yearly'],
+  ['/legal/terms',                  0.3, 'yearly'],
+  ['/legal/accessibility',          0.3, 'yearly'],
+  ['/site-map',                     0.3, 'monthly'],
 ];
 
 export default async function sitemap() {

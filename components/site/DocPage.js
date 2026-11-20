@@ -45,13 +45,15 @@ export default function DocPage({ eyebrow, title, lead, children, source, toc })
         <main id="main" className="max-w-4xl mx-auto px-5 py-12 sm:py-16">{children}</main>
       )}
 
-      <div className="max-w-4xl mx-auto px-5 pb-14">
+      {/* source={false}: pages that are not governance documents (site pages,
+          statistics) carry no handbook citation. */}
+      {source !== false && <div className="max-w-4xl mx-auto px-5 pb-14">
         <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5 text-[13px] text-gray-600 leading-relaxed">
           <span className="font-bold" style={{ color: C.deep }}>Source: </span>
           {source || `${HANDBOOK.title}, ${HANDBOOK.version} — approved ${HANDBOOK.approved} by the ${HANDBOOK.approvedBy}.`}
           {' '}Where any inconsistency arises between governance documents, the Constitution shall prevail.
         </div>
-      </div>
+      </div>}
 
       <SiteFooter />
     </div>

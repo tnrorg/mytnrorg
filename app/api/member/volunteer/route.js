@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabaseServer';
 import { requireMember } from '@/lib/membership/auth';
-import { ok, readJson } from '@/lib/api';
+import { ok, fail, readJson } from '@/lib/api';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
@@ -23,8 +23,12 @@ export async function GET(req) {
 export async function POST(req) {
   const { member, res } = await requireMember(req); if (res) return res;
   const b = await readJson(req);
+  // Only a role that is open (published) can be applied for.
+  const { data: role } = await supabaseAdmin().from('volunteer_opportunities')
+    .select('id').eq('id', b.volunteer_opportunity_id || '').eq('status', 'published').maybeSingle();
+  if (!role) return fail('NOT_OPEN', 400, { message: 'This volunteer role is not open for applications.' });
   await supabaseAdmin().from('volunteer_assignments').upsert({
     volunteer_opportunity_id: b.volunteer_opportunity_id, member_id: member.id, status: 'applied',
-  }, { onConflict: 'volunteer_opportunity_id,member_id' });
+  }, { onConflict: 'volunteer_opportunity_id,member_id', ignoreDuplicates: true });  // never resets a decision
   return ok({ applied: true });
 }
