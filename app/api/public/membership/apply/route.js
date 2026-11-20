@@ -139,7 +139,7 @@ export async function POST(req) {
     const approxBytes = (String(b.photo_data).length - head.indexOf(',')) * 0.75;
     if (approxBytes > 4 * 1024 * 1024)
       return fail('PHOTO_TOO_BIG', 400, { message: 'Profile photo must be smaller than 4 MB.' });
-    try { photo_url = await uploadDataUrl(b.photo_data, 'members'); }
+    try { photo_url = await uploadDataUrl(b.photo_data, 'members', { strict: true }); }
     catch (e) {
       // The photo is a required field and appears on the membership card, so a
       // failed upload can no longer be swallowed — an application without one

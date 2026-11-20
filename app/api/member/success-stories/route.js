@@ -76,7 +76,7 @@ async function resolveImage(b, existing) {
   }
 
   try {
-    const url = await uploadDataUrl(data, 'success-stories');
+    const url = await uploadDataUrl(data, 'success-stories', { strict: true });
     if (!url) return { error: 'The photo could not be uploaded. Please try again.' };
     return { url };
   } catch {

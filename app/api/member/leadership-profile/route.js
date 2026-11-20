@@ -64,8 +64,26 @@ export async function PATCH(req) {
   for (const f of SELF_EDITABLE) if (f in b) patch[f] = b[f] || null;
   for (const f of SELF_TOGGLES) if (f in b) patch[f] = b[f] === true;
   for (const f of SELF_ARRAYS) if (f in b) patch[f] = toArray(b[f]);
+  /* The CV link appears on the public profile once approved: https only, so a
+     profile can never carry a javascript: or data: link. */
+  if ('cv_url' in patch && patch.cv_url) {
+    const u = String(patch.cv_url).trim();
+    if (!/^https:\/\/[^\s]+$/i.test(u) || u.length > 500)
+      return fail('INVALID', 400, { message: 'The CV link must be a web address starting with https://' });
+    patch.cv_url = u;
+  }
+  /* A changed CV link goes back for approval: the public profile shows a CV
+     only when an admin has approved THIS link, not whichever one was approved
+     before it was swapped. */
+  if ('cv_url' in patch && (patch.cv_url || null) !== (profile.cv_url || null)) patch.cv_approved = false;
+
   if (b.photo_data) {
-    try { patch.photo_url = await uploadDataUrl(b.photo_data, 'leadership'); }
+    const head = String(b.photo_data).slice(0, 40);
+    if (!/^data:image\/(png|jpe?g|webp);base64,/i.test(head))
+      return fail('BAD_PHOTO', 400, { message: 'Photo must be a JPG, PNG or WEBP image.' });
+    if (String(b.photo_data).length * 0.75 > 4 * 1024 * 1024)
+      return fail('PHOTO_TOO_BIG', 400, { message: 'Photo must be smaller than 4 MB.' });
+    try { patch.photo_url = await uploadDataUrl(b.photo_data, 'leadership', { strict: true }); }
     catch (e) { return fail('UPLOAD_FAILED', 500, { message: 'Photo upload failed: ' + e.message }); }
   }
 

@@ -129,7 +129,7 @@ export async function POST(req) {
       return fail('BAD_IMAGE', 400, { message: 'Cover image must be a JPG, PNG or WEBP.' });
     if (String(b.cover_data).length * 0.75 > 4 * 1024 * 1024)
       return fail('IMAGE_TOO_BIG', 400, { message: 'Cover image must be smaller than 4 MB.' });
-    try { patch.cover_url = await uploadDataUrl(b.cover_data, 'opinions'); }
+    try { patch.cover_url = await uploadDataUrl(b.cover_data, 'opinions', { strict: true }); }
     catch { return fail('UPLOAD_FAILED', 502, { message: 'Could not upload the cover image.' }); }
   } else if (b.cover_url === null) {
     patch.cover_url = null;

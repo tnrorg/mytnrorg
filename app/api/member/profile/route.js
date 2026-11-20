@@ -51,7 +51,7 @@ export async function PATCH(req) {
     if ((String(b.photo_data).length) * 0.75 > 4 * 1024 * 1024)
       return fail('PHOTO_TOO_BIG', 400, { message: 'Photo must be smaller than 4 MB.' });
     try {
-      const url = await uploadDataUrl(b.photo_data, 'members');
+      const url = await uploadDataUrl(b.photo_data, 'members', { strict: true });
       if (url) {
         photoUrl = url;
         await sb.from('membership_members')

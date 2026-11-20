@@ -31,6 +31,14 @@ export async function POST(req) {
 
   const sb = supabaseAdmin();
 
+  /* The same live checks requireMember makes: an account that has been
+     suspended, or signed out everywhere, cannot use an old token here. */
+  const { data: who } = await sb.from('membership_members').select('status, session_epoch, deleted_at').eq('id', claim.sub).maybeSingle();
+  if (!who || who.deleted_at || !['approved', 'active'].includes(who.status)
+      || Number(claim.epoch ?? 0) < Number(who.session_epoch ?? 0)) {
+    return fail('UNAUTHORIZED', 401, { message: 'Invalid session.' });
+  }
+
   // Only ever the caller's own most recent OPEN session, on this meeting.
   const { data: open } = await sb.from('meeting_attendance_sessions')
     .select('id').eq('meeting_id', meetingId).eq('member_id', claim.sub)

@@ -3,11 +3,12 @@ import { uploadDataUrl } from '@/lib/storage';
 import { ok, fail, readJson } from '@/lib/api';
 import { validateApplication } from '@/lib/cec';
 import { sendNotice } from '@/lib/mailer';
+import { clientIp } from '@/lib/audit';
+import { throttle, lockoutMessage } from '@/lib/loginGuard';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
 
-const HINT = 'Run supabase/migration_cec_recruitment.sql in the Supabase SQL Editor.';
 
 const TEXT = [
   'full_name', 'email', 'mobile', 'education_level', 'current_position',
@@ -17,6 +18,11 @@ const TEXT = [
 ];
 
 export async function POST(req) {
+  /* Public and unauthenticated, and it uploads files: limited per IP so it
+     cannot be used to flood the committee or as free file hosting. */
+  const gate = await throttle('cec-apply', clientIp(req), { max: 5, windowMinutes: 60, lockMinutes: 60 });
+  if (gate.blocked) return fail('RATE_LIMITED', 429, { message: lockoutMessage(gate.retryAfter) });
+
   const b = await readJson(req);
   const sb = supabaseAdmin();
 
@@ -45,9 +51,15 @@ export async function POST(req) {
   for (const f of TEXT) row[f] = String(b[f] ?? '').trim();
   row.email = row.email.toLowerCase();
 
+  /* CV: a PDF uploaded with the form, nothing else. This route is public —
+     without the check anyone could store any file type here, or paste an
+     outside link that admins would later open as "the applicant's CV". */
   if (b.cv_data) {
-    try { row.cv_url = await uploadDataUrl(b.cv_data, 'cec'); }
-    catch (e) { return fail('UPLOAD_FAILED', 500, { message: 'CV upload failed: ' + e.message }); }
+    if (!/^data:application\/pdf;base64,/i.test(String(b.cv_data).slice(0, 40)))
+      return fail('BAD_CV', 400, { message: 'The CV must be a PDF file.' });
+    try { row.cv_url = await uploadDataUrl(b.cv_data, 'cec', { strict: true, types: ['application/pdf'], maxBytes: 3 * 1024 * 1024 }); }
+    catch { return fail('UPLOAD_FAILED', 500, { message: 'The CV could not be uploaded. Please try again.' }); }
+    if (!row.cv_url) return fail('BAD_CV', 400, { message: 'The CV must be a PDF under 3 MB.' });
   }
 
   /* Passport photograph.
@@ -65,8 +77,8 @@ export async function POST(req) {
       return fail('BAD_PHOTO', 400, { message: 'Photo must be a JPG, PNG or WEBP image.' });
     if (String(b.photo_data).length * 0.75 > 4 * 1024 * 1024)
       return fail('PHOTO_TOO_BIG', 400, { message: 'Photo must be smaller than 4 MB.' });
-    try { row.photo_url = await uploadDataUrl(b.photo_data, 'cec'); }
-    catch (e) { return fail('UPLOAD_FAILED', 500, { message: 'Photo upload failed: ' + e.message }); }
+    try { row.photo_url = await uploadDataUrl(b.photo_data, 'cec', { strict: true }); }
+    catch { return fail('UPLOAD_FAILED', 500, { message: 'The photo could not be uploaded. Please try again.' }); }
   }
 
   const { data, error } = await sb.from('cec_applications').insert(row).select('id').maybeSingle();
@@ -78,7 +90,8 @@ export async function POST(req) {
         message: `You have already applied for ${vacancy.title} with this email address.`,
       });
     }
-    return fail('SAVE_FAILED', 500, { message: error.message, hint: HINT });
+    console.error('[cec apply] insert failed:', error.message);
+    return fail('SAVE_FAILED', 500, { message: 'Your application could not be saved. Please try again shortly.' });
   }
 
   // Reference assigned AFTER a successful insert: a sequence does not roll

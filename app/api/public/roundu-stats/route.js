@@ -26,7 +26,7 @@ export async function GET() {
                 'current_position, contribution_areas, union_council, village')
         .in('status', ACTIVE_STATUSES).is('deleted_at', null)
         .range(from, from + 999);
-      if (error) return fail('READ_FAILED', 500, { message: error.message });
+      if (error) return fail('READ_FAILED', 500, { message: 'Statistics are unavailable right now.' });
       rows.push(...(data || []));
       if (!data || data.length < 1000) break;
     }

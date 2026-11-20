@@ -3,13 +3,14 @@ import { requireAdmin } from '@/lib/guard';
 import { normalizePhone } from '@/lib/phone';
 import { logAudit, clientIp } from '@/lib/audit';
 import { ok, fail, readJson } from '@/lib/api';
+import { pgTerm } from '@/lib/pgFilter';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
   const { res } = await requireAdmin(req); if (res) return res;
   const sb = supabaseAdmin();
   const url = new URL(req.url);
-  const search = url.searchParams.get('search') || '';
+  const search = pgTerm(url.searchParams.get('search'));
   const status = url.searchParams.get('status') || '';
   const union  = url.searchParams.get('union') || '';
   let q = sb.from('members').select('*').order('created_at', { ascending: false }).limit(2000);

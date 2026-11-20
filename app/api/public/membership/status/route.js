@@ -1,12 +1,17 @@
 import { supabaseAdmin } from '@/lib/supabaseServer';
 import { ok, fail, readJson } from '@/lib/api';
 import { normalizeEmail } from '@/lib/membership/core';
+import { clientIp } from '@/lib/audit';
+import { throttle, lockoutMessage } from '@/lib/loginGuard';
 
 export const dynamic = 'force-dynamic';
 
 // Public status check — reference number + email must BOTH match.
 // Returns only non-sensitive fields.
 export async function POST(req) {
+  /* Reference numbers are sequential, so guesses are limited per IP. */
+  const gate = await throttle('app-status', clientIp(req), { max: 20, windowMinutes: 15, lockMinutes: 15 });
+  if (gate.blocked) return fail('RATE_LIMITED', 429, { message: lockoutMessage(gate.retryAfter) });
   const b = await readJson(req);
   const ref = String(b.reference_no || '').trim().toUpperCase();
   const email = normalizeEmail(b.email);

@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabaseServer';
 import { requireAdmin } from '@/lib/guard';
 import { ok, fail } from '@/lib/api';
 import { KIND_KEYS, STATUSES } from '@/lib/contact';
+import { pgTerm } from '@/lib/pgFilter';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,7 +33,7 @@ export async function GET(req) {
   if (kind && KIND_KEYS.includes(kind)) q = q.eq('kind', kind);
   if (status && STATUSES.includes(status)) q = q.eq('status', status);
   if (search) {
-    const like = `%${search.replace(/[%_]/g, '')}%`;
+    const like = `%${pgTerm(search)}%`;
     q = q.or(`name.ilike.${like},email.ilike.${like},subject.ilike.${like},membership_id.ilike.${like}`);
   }
 

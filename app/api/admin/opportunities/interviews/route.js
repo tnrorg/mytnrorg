@@ -8,6 +8,7 @@ import {
 } from '@/lib/interviews';
 import { newRoomId, inviteMembers } from '@/lib/meetingsServer';
 import { sendInterviewEmail, INTERVIEW_EMAIL_CHUNK } from '@/lib/interviewEmail';
+import { pgTerm } from '@/lib/pgFilter';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -87,7 +88,7 @@ export async function GET(req) {
 
   // Members who may be seated: active CEC and Advisory Council.
   if (url.searchParams.get('action') === 'panel_candidates') {
-    const q = (url.searchParams.get('q') || '').trim();
+    const q = pgTerm(url.searchParams.get('q'));
     let sel = sb.from('membership_members').select(PANEL_FIELDS)
       .in('role', PANEL_ROLES)
       .eq('status', 'active').is('deleted_at', null)

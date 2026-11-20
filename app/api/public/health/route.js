@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { requireSuperAdmin } from '@/lib/guard';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -26,7 +27,17 @@ function mask(v) {
   return `${v.slice(0, 6)}…${v.slice(-4)} (len ${v.length})`;
 }
 
-export async function GET() {
+export async function GET(req) {
+  /* SECURITY: the full diagnostic (masked key fragments, which services are
+     configured, row counts per table) is for a signed-in Super Admin only.
+     Anyone else gets up/down and nothing that maps the system. */
+  let notSuper = true;
+  try { ({ res: notSuper } = await requireSuperAdmin(req)); } catch { notSuper = true; }
+  if (notSuper) {
+    const ok = !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+    return Response.json({ ok, service: ok ? 'up' : 'misconfigured' }, { headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY;

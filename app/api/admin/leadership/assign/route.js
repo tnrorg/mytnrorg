@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/guard';
 import { logAudit, clientIp } from '@/lib/audit';
 import { ok, fail, readJson } from '@/lib/api';
 import { BODY_KEYS } from '@/lib/membership/roles';
+import { pgTerm } from '@/lib/pgFilter';
 
 // Same rule the manual create path uses, so slugs stay consistent.
 const slugify = (s) => String(s || '').toLowerCase().trim()
@@ -58,7 +59,7 @@ const bodyRefused = (e, body) => !!e && (e.code === '23514' || /body_check|leade
 // GET ?q=  — find an approved member by membership ID, email or name.
 export async function GET(req) {
   const { res } = await requireAdmin(req); if (res) return res;
-  const q = (new URL(req.url).searchParams.get('q') || '').trim();
+  const q = pgTerm(new URL(req.url).searchParams.get('q'));
   if (q.length < 2) return ok({ members: [] });
 
   const { data, error } = await supabaseAdmin().from('membership_members')
@@ -92,7 +93,7 @@ export async function POST(req) {
   if (!body) return fail('INVALID', 400, {
     message: 'Choose which leadership body to assign this member to.' });
 
-  const identifier = String(b.identifier || '').trim();
+  const identifier = pgTerm(b.identifier, 120);
   if (!identifier) return fail('INVALID', 400, { message: 'Enter a Membership ID or email.' });
 
   const sb = supabaseAdmin();
