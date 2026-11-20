@@ -68,8 +68,11 @@ export const ROLE_NAV = {
     ['Executive Applications', '/member/cec-applications', '📋'],
     ['Interview Panel', '/member/interview-panel', '🗳️'],
   ],
+  /* Was '/member/uc-team', a page that never existed. Union Council Team
+     members now open the UC Office, which says plainly whether they hold an
+     appointment (the office itself is granted by an admin, not by role). */
   uc_team: [
-    ['My UC Team', '/member/uc-team', '📍'],
+    ['UC Office', '/member/uc-office', '📍'],
   ],
   /* The link is shown by role; what the page shows is decided by assignment.
    * An ambassador not yet assigned to a university sees a message saying so
@@ -108,6 +111,16 @@ export const navFor = (member) => {
       && !extra.some(([, href]) => href === OPP_APPS[1])) {
     extra.push(OPP_APPS);
   }
+
+  /* Offices held right now — UC Coordinator and Village Focal Person — come
+   * from ACTIVE appointments (/api/member/me → offices), never from the
+   * membership type chosen on the form. Revoke the appointment and the link
+   * disappears on the next load; the server refuses the pages regardless. */
+  const offices = typeof member === 'object' ? member?.offices : null;
+  if (offices?.uc?.length && !extra.some(([, href]) => href === '/member/uc-office'))
+    extra.unshift(['UC Office', '/member/uc-office', '🏛️']);
+  if (offices?.vfp && !extra.some(([, href]) => href === '/member/village-office'))
+    extra.unshift(['Village Office', '/member/village-office', '🏡']);
 
   if (!extra.length) return NAV;
   // Slot the role items straight after My Profile, where they belong.

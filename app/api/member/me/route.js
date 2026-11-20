@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabaseServer';
 import { requireMember } from '@/lib/membership/auth';
 import { ok } from '@/lib/api';
+import { loadOffices } from '@/lib/ucOfficeServer';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -22,5 +23,9 @@ export async function GET(req) {
     .eq('id', member.id)
     .maybeSingle();
 
-  return ok({ member: fresh || member });
+  /* UC Coordinator / Village Focal Person offices, from their ACTIVE rows —
+     the portal shows the UC Office and Village Office links from these. A
+     failure (e.g. migration not run) simply means no office links. */
+  const offices = await loadOffices(supabaseAdmin(), member.id).catch(() => ({ uc: [], vfp: null }));
+  return ok({ member: { ...(fresh || member), offices: { uc: offices.uc || [], vfp: offices.vfp || null } } });
 }

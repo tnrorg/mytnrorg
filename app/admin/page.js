@@ -27,6 +27,7 @@ import AnnouncementsTab from '@/components/admin/AnnouncementsTab';
 import NewsTab from '@/components/admin/NewsTab';
 import InitiativesTab from '@/components/admin/InitiativesTab';
 import SitePagesTab from '@/components/admin/SitePagesTab';
+import UcOfficeTab from '@/components/admin/UcOfficeTab';
 import VolunteeringTab from '@/components/admin/VolunteeringTab';
 import OpportunitiesTab from '@/components/admin/OpportunitiesTab';
 import MeetingsTab from '@/components/admin/MeetingsTab';
@@ -78,6 +79,9 @@ const TOP_TABS = [
    * `membership` area rather than `cec` — the Central Executive Committee's
    * recruitment and a Union Council's are run by different people. */
   ['uc-coordinator', 'UC Coordinator', '🏅', 'membership'],
+  /* The UC command centre: coordinators, villages and Village Focal Persons,
+   * tasks, issues, reports. Membership area; VFP approval is Super Admin only. */
+  ['uc-office', 'UC Management', '🗺️', 'membership'],
   ['opportunities', 'Opportunities', '💼', 'opportunities'],
   ['meetings', 'TNR Meetings', '🎥', 'meetings'],
   ['analytics', 'Progress Analytics', '📈', 'analytics'],
@@ -333,6 +337,7 @@ export default function Admin() {
       {view === 'news' && <NewsTab toast={toast} />}
       {view === 'initiatives' && <InitiativesTab toast={toast} />}
       {view === 'site-pages' && <SitePagesTab toast={toast} />}
+      {view === 'uc-office' && <UcOfficeTab toast={toast} />}
       {view === 'volunteering' && <VolunteeringTab toast={toast} />}
       {view === 'opportunities' && <OpportunitiesTab toast={toast} />}
       {view === 'meetings' && <MeetingsTab toast={toast} />}
