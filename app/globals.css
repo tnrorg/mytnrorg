@@ -1268,3 +1268,14 @@ body.tnr-menu-open .tnr-back-to-top { display: none !important; }
 @keyframes tnr-field-err-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .tnr-field-err { animation: tnr-field-err-in .2s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .tnr-field-err { animation: none; } }
+
+/* Virtual Hall reminder pop-up (components/home/MeetingReminder.js).
+   Bottom-left on larger screens, clear of Ask TNR AI on the right; on a
+   phone it sits above the AI button and the bottom bar. Hidden while the
+   mobile menu or account sheet is open. */
+.tnr-vh-pop { bottom: 1.5rem; }
+@media (max-width: 639px) {
+  .tnr-vh-pop { bottom: calc(5rem + var(--tnr-bnav-space, 0px)); }
+}
+body.tnr-menu-open .tnr-vh-pop { display: none !important; }
+:root[data-account-sheet] .tnr-vh-pop { visibility: hidden; }

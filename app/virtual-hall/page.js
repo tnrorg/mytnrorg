@@ -8,10 +8,14 @@ import { MEETING_TYPES } from '@/lib/meetings';
 
 /* TNR Virtual Hall — the PUBLIC face of the meetings module.
  *
+ * NOTE (Nov 2026): upcoming meetings an admin marks "Show on the website and
+ * Feed" are now announced — title, type and time only, never interviews — by
+ * /api/public/meetings, in the Feed and as a reminder pop-up on the home page
+ * (lib/meetingsPublic.js). This page itself still lists none.
+ *
  * IT PROMOTES; IT DOES NOT DISCLOSE.
  *
- * There is no meeting list on this page, and there is no public API behind it
- * — not a filtered one, not a titles-only one. A visitor must not be able to
+ * There is no meeting list on this page — not a filtered one, not a titles-only one. A visitor must not be able to
  * learn that the Advisory Council is meeting on Friday, who was invited, or
  * what is on the agenda. That is internal governance activity, and publishing
  * even the titles would tell anyone watching when the leadership is meeting
