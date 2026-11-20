@@ -41,6 +41,20 @@ function typeMigrationHint(error) {
        + 'then save again. Until then, please choose one of the original types.';
 }
 
+/* Before migration_meetings_public.sql has run there is no show_on_website
+ * column, and Postgres would refuse the WHOLE save over it. Retry once without
+ * it, so scheduling never breaks on an optional switch. */
+async function withoutMissingPublicColumn(patch, run) {
+  const first = await run();
+  if (first.error && 'show_on_website' in patch
+      && (/show_on_website/.test(String(first.error.message || '')) || first.error.code === '42703'
+        || first.error.code === 'PGRST204')) {
+    delete patch.show_on_website;
+    return run();
+  }
+  return first;
+}
+
 /* Admin management of TNR Meetings.
  *
  * Reached under the `meetings` permission area (lib/adminScopes.js), enforced
@@ -330,6 +344,11 @@ export async function POST(req) {
     join_before_host: !!b.join_before_host,
   };
 
+  /* Announce on the website (home page Virtual Hall + Feed). Only sent when the
+   * form says so, so an older client leaves the stored choice alone. Interviews
+   * are never shown publicly regardless — see lib/meetingsPublic.js. */
+  if (b.show_on_website !== undefined) patch.show_on_website = b.show_on_website !== false;
+
   /* Passcode. Hashed, never stored or returned in the clear — a meeting
    * password is often a string the member uses elsewhere, and the admin table
    * is read by more people than the meeting is attended by.
@@ -346,8 +365,8 @@ export async function POST(req) {
     const { data: before } = await sb.from('meetings').select('*').eq('id', b.id).maybeSingle();
     if (!before) return fail('NOT_FOUND', 404, { message: 'Meeting not found.' });
 
-    const { data, error } = await sb.from('meetings')
-      .update(patch).eq('id', b.id).select('*').single();
+    const { data, error } = await withoutMissingPublicColumn(patch,
+      () => sb.from('meetings').update(patch).eq('id', b.id).select('*').single());
     if (error) {
       const typeHint = typeMigrationHint(error);
       return fail('SAVE_FAILED', 500, {
@@ -372,7 +391,8 @@ export async function POST(req) {
     patch.provider = 'livekit';
     patch.created_by = admin?.username || 'admin';
 
-    const { data, error } = await sb.from('meetings').insert(patch).select('*').single();
+    const { data, error } = await withoutMissingPublicColumn(patch,
+      () => sb.from('meetings').insert(patch).select('*').single());
     if (error) {
       const typeHint = typeMigrationHint(error);
       return fail('SAVE_FAILED', 500, {

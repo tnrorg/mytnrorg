@@ -1,13 +1,15 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { Newspaper, PenLine, Trophy, Briefcase, ArrowRight } from 'lucide-react';
+import { Newspaper, PenLine, Trophy, Briefcase, ArrowRight, Video } from 'lucide-react';
 import SiteNav from '@/components/site/SiteNav';
 import SiteFooter from '@/components/site/SiteFooter';
 import { EmptyState } from '@/components/ui';
 import { COLORS, FONT } from '@/lib/design/tokens';
 import { FEED_TYPES, FEED_SOURCES, buildFeed } from '@/lib/feed';
 import FeedEngagement from '@/components/feed/FeedEngagement';
+import { useMemberSession } from '@/components/site/memberSession';
+import { meetingHref } from '@/lib/meetingsPublic';
 
 /* ── TNR Feed ─────────────────────────────────────────────────────────────────
  *
@@ -24,7 +26,7 @@ import FeedEngagement from '@/components/feed/FeedEngagement';
  * shows. Only if every source fails does the page say so.
  */
 
-const ICON = { news: Newspaper, opinion: PenLine, story: Trophy, opportunity: Briefcase };
+const ICON = { news: Newspaper, opinion: PenLine, story: Trophy, opportunity: Briefcase, meeting: Video };
 
 const fmt = (d) => {
   const t = d ? new Date(d) : null;
@@ -69,7 +71,7 @@ export default function FeedPage() {
           <div className="text-[11px] font-bold uppercase tracking-[.28em] mb-2" style={{ color: COLORS.gold400 }}>TNR</div>
           <h1 className="text-3xl sm:text-4xl font-black text-white leading-tight">Feed</h1>
           <p className="mt-3 text-white/80 text-[15px] leading-relaxed">
-            News, opinions, success stories and opportunities from across TNR — newest first.
+            Upcoming meetings, news, opinions, success stories and opportunities from across TNR.
           </p>
         </div>
       </header>
@@ -124,15 +126,20 @@ export default function FeedPage() {
 
 function FeedCard({ it }) {
   const Icon = ICON[it.type] || Newspaper;
+  /* A meeting opens My Meetings for a signed-in member, or sign-in first
+     (which then returns to My Meetings) for everyone else. */
+  const me = useMemberSession();
+  const href = it.type === 'meeting' ? meetingHref(!!me) : it.href;
+  const cta = it.type === 'meeting' && !me ? 'Sign in to join' : (it.cta || 'Read more');
   return (
     <li>
       {/* tnr-pop--flat: the card still lifts on hover, but does not tilt —
           a card someone is typing a comment into must hold still. */}
       <article className="tnr-pop tnr-pop--flat group overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-tnr-flat">
-        <a href={it.href} className="block focus:outline-none">
+        <a href={href} className="block focus:outline-none">
           <div className="flex items-center gap-2 px-4 pt-4 text-[11.5px]">
             <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-extrabold uppercase tracking-wide"
-              style={{ background: 'rgba(23,107,73,.08)', color: COLORS.green700 }}>
+              style={it.live ? { background: '#FEF2F2', color: '#B91C1C' } : { background: 'rgba(23,107,73,.08)', color: COLORS.green700 }}>
               <Icon size={12} strokeWidth={2.4} aria-hidden="true" /> {it.tag}
             </span>
             <span className="ml-auto text-gray-500">{fmt(it.date)}</span>
@@ -153,7 +160,7 @@ function FeedCard({ it }) {
             <div className="mt-3 flex items-center gap-2 text-[12px]">
               {it.by && <span className="truncate font-semibold text-gray-500">{it.by}</span>}
               <span className="ml-auto inline-flex items-center gap-1 font-bold" style={{ color: COLORS.green700 }}>
-                Read more <ArrowRight size={13} strokeWidth={2.5} aria-hidden="true" />
+                {cta} <ArrowRight size={13} strokeWidth={2.5} aria-hidden="true" />
               </span>
             </div>
           </div>

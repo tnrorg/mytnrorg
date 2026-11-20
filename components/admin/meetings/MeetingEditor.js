@@ -33,6 +33,7 @@ const BLANK = {
   host_id: '', co_host_ids: [],
   waiting_room_enabled: true, recording_enabled: false,
   chat_enabled: true, screen_share_enabled: true, join_before_host: false,
+  show_on_website: true,
   password: '',
 };
 
@@ -444,6 +445,23 @@ export default function MeetingEditor({ meeting, onClose, onSaved, toast }) {
               </span>
             </label>
           ))}
+
+          {/* Website announcement — title, type and time only. Interviews are
+              never shown publicly, so the switch is off and locked for them. */}
+          <label className={`flex items-start gap-2.5 rounded-xl px-2 py-1.5 ${f.meeting_type === 'interview' ? 'opacity-60' : 'cursor-pointer hover:bg-gray-50'}`}>
+            <input type="checkbox" disabled={f.meeting_type === 'interview'}
+              checked={f.meeting_type !== 'interview' && f.show_on_website !== false}
+              onChange={e => set('show_on_website', e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#0B6B4F]" />
+            <span>
+              <span className="block text-[13px] font-semibold text-gray-800">Show on the website and Feed</span>
+              <span className="block text-[11.5px] text-gray-500">
+                {f.meeting_type === 'interview'
+                  ? 'Interviews are never shown publicly.'
+                  : 'Announced in Virtual Hall on the home page and in the Feed — title, type and time only. Clicking it takes members to My Meetings (sign-in first).'}
+              </span>
+            </span>
+          </label>
 
           <label className="block pt-1">
             <span className="mb-1 block text-xs text-gray-500">Passcode (optional)</span>

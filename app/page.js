@@ -9,6 +9,7 @@ import CommunityStats from '@/components/home/CommunityStats';
 import LeadershipMessages from '@/components/home/LeadershipMessages';
 import CoreAreas from '@/components/home/CoreAreas';
 import LatestNews from '@/components/home/LatestNews';
+import VirtualHall from '@/components/home/VirtualHall';
 import OpinionsPreview from '@/components/home/OpinionsPreview';
 import JoinCta from '@/components/home/JoinCta';
 import FollowUs from '@/components/home/FollowUs';
@@ -54,6 +55,10 @@ export default async function Home() {
       {/* Admin-managed scrolling notices (Admin → Announcements).
           Renders nothing when the list is empty. */}
       <Ticker />
+      {/* Virtual Hall: upcoming and live TNR meetings, near the top because
+          they are time-bound. Click → My Meetings (sign-in first if needed).
+          Renders nothing when no meeting is scheduled. */}
+      <VirtualHall />
       <CommunityStats />
       {/* Founder's then President's message — a human voice after the figures,
           before the leadership rosters. Renders nothing until an admin

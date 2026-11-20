@@ -4,6 +4,7 @@ import SiteNav from '@/components/site/SiteNav';
 import SiteFooter from '@/components/site/SiteFooter';
 import { setToken, clearToken } from '@/components/member/memberApi';
 import Turnstile from '@/components/ui/Turnstile';
+import { safeNextPath } from '@/lib/safeNext';
 
 const C = { deep: '#063D2B', green: '#0B6B4F', ink: '#15231D' };
 const mont = { fontFamily: 'var(--font-mulish), Mulish, system-ui, sans-serif' };
@@ -41,7 +42,7 @@ export default function MemberLogin() {
       clearToken();
       return setErr('Signed in, but your session was rejected: ' + (check.message || 'unknown reason'));
     }
-    window.location.href = '/member/dashboard';
+    window.location.href = safeNextPath(window.location.search) || '/member/dashboard';
   }
 
   async function reset(e) {

@@ -159,7 +159,11 @@ export default function MemberShell({ active, children }) {
   }, []);
 
   useEffect(() => {
-    if (!getToken()) { window.location.href = '/member/login'; return; }
+    if (!getToken()) {
+      // Come back here after signing in (e.g. My Meetings from the home page).
+      window.location.href = `/member/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+      return;
+    }
     refresh();
     // Any page can fire this after changing profile data (e.g. a new photo)
     // so the sidebar updates immediately without a page reload.
