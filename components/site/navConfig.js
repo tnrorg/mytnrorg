@@ -53,13 +53,15 @@ export const NAV = [
     soon("President's Message", '/about/presidents-message'),
   ]},
 
-  { label: 'Initiatives', items: [
-    soon('Education & Scholarships', '/initiatives/education'),
-    soon('Youth Development', '/initiatives/youth'),
-    soon('Community Welfare', '/initiatives/welfare'),
-    soon('Health Awareness', '/initiatives/health'),
-    soon('Women Empowerment', '/initiatives/women'),
-    soon('Projects & Impact', '/initiatives/projects'),
+  /* Every initiative page is built (app/initiatives). Text and activities
+     are written in Admin → Website Content → Initiatives. */
+  { label: 'Initiatives', href: '/initiatives', items: [
+    live('Education & Scholarships', '/initiatives/education'),
+    live('Youth Development', '/initiatives/youth'),
+    live('Community Welfare', '/initiatives/welfare'),
+    live('Health Awareness', '/initiatives/health'),
+    live('Women Empowerment', '/initiatives/women'),
+    live('Projects & Impact', '/initiatives/projects'),
   ]},
 
   { label: 'Membership', href: '/membership', items: [

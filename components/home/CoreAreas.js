@@ -6,18 +6,18 @@ import {
 import { RevealGroup, RevealItem, SectionHeading } from '@/components/ui';
 import { FONT } from '@/lib/design/tokens';
 
-// The nine core areas from the brief. Links point only at routes that exist;
-// areas without a page yet route to the membership form, where interest in
-// each area is captured as a contribution area.
+// The nine core areas from the brief. Five have their own Initiatives page;
+// the rest route to the membership form, where interest in each area is
+// captured as a contribution area.
 const AREAS = [
-  ['Education & Scholarships', 'Guidance, scholarships and learning support for students.', GraduationCap, '/membership/apply'],
-  ['Youth Development',        'Building confidence, skills and civic responsibility.',      Users,         '/membership/apply'],
+  ['Education & Scholarships', 'Guidance, scholarships and learning support for students.', GraduationCap, '/initiatives/education'],
+  ['Youth Development',        'Building confidence, skills and civic responsibility.',      Users,         '/initiatives/youth'],
   ['Career & Skills',          'Jobs, internships, mentorship and skills training.',         Briefcase,     '/member/opportunities'],
-  ['Community Welfare',        'Relief, support and welfare rooted in our villages.',        HeartHandshake, '/volunteer'],
+  ['Community Welfare',        'Relief, support and welfare rooted in our villages.',        HeartHandshake, '/initiatives/welfare'],
   ['Digital Services',         'Bringing digital access and literacy to Roundu.',            MonitorSmartphone, '/membership/apply'],
-  ['Health Awareness',         'Campaigns and awareness on community health.',               Stethoscope,   '/membership/apply'],
+  ['Health Awareness',         'Campaigns and awareness on community health.',               Stethoscope,   '/initiatives/health'],
   ['Sports & Culture',         'Celebrating the talent and heritage of Roundu.',             Trophy,        '/membership/apply'],
-  ['Women Empowerment',        'Creating space, voice and opportunity for women.',           Sparkles,      '/membership/apply'],
+  ['Women Empowerment',        'Creating space, voice and opportunity for women.',           Sparkles,      '/initiatives/women'],
   ['Overseas Coordination',    'Connecting our community beyond the valley.',                Globe2,        '/membership/apply'],
 ];
 
