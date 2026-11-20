@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import {
   User, Users, Crown, GraduationCap, Globe, School, Check, ArrowLeft, ArrowRight, Camera,
@@ -159,18 +159,25 @@ export default function ApplyPage() {
   const clickedSubmit = useRef(false);
   const topRef = useRef(null);
   const moved = useRef(false);
+  const focusedStep = useRef(0);
   /* Focus goes to the new step's heading the moment it MOUNTS (a callback
      ref). A timer is not enough: with the exit animation the new step arrives
      a little later, and focus would land on the outgoing heading as it was
-     removed — leaving it on <body>. */
-  const headingRef = (el) => {
-    if (!el || !moved.current) return;
+     removed — leaving it on <body>.
+
+     ONCE PER STEP, and memoised on `step`. An inline callback ref is a new
+     function on every render, so React re-attaches it after every keystroke
+     and every dropdown choice — which re-ran this and scrolled the page back
+     to the top each time the applicant picked a country or a village. */
+  const headingRef = useCallback((el) => {
+    if (!el || !moved.current || focusedStep.current === step) return;
+    focusedStep.current = step;
     el.focus({ preventScroll: true });
     const top = topRef.current?.getBoundingClientRect().top;
     if (top != null && (top < 80 || top > window.innerHeight * 0.4)) {
       window.scrollTo({ top: window.scrollY + top - 96, behavior: 'smooth' });
     }
-  };
+  }, [step]);
 
   // `set('__address', {...})` applies several fields in ONE update, so
   // cascading resets (country clears state and city) land together.

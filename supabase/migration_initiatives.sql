@@ -38,8 +38,15 @@ insert into tnr_initiatives (slug, title, tagline) values
   ('welfare',   'Community Welfare',        'Relief, support and welfare rooted in our villages.'),
   ('health',    'Health Awareness',         'Campaigns and awareness on community health.'),
   ('women',     'Women Empowerment',        'Creating space, voice and opportunity for women.'),
-  ('projects',  'Projects & Impact',        'Development work across Roundu, and what it has achieved.')
+  ('projects',  'Projects & Impact',        'Projects TNR has carried out, and what they achieved.')
 on conflict (slug) do nothing;
+
+-- Projects & Impact shows TNR's own projects only (not Roundu Statistics).
+-- If the earlier seed line is still there unedited, correct it.
+update tnr_initiatives
+   set tagline = 'Projects TNR has carried out, and what they achieved.'
+ where slug = 'projects'
+   and tagline = 'Development work across Roundu, and what it has achieved.';
 
 create table if not exists tnr_initiative_activities (
   id               uuid primary key default gen_random_uuid(),

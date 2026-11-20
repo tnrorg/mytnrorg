@@ -9,8 +9,9 @@ import { INITIATIVES, LIMITS } from '@/lib/initiatives';
  * One tab per initiative: the page text (tagline, about, "What we do" points,
  * how to get involved, cover photo) and its activities — programmes, events,
  * drives — each a draft until "Published" is ticked. The public pages read
- * only published activities; related opportunities, member interest and
- * projects fill themselves in from existing records. */
+ * only published activities; related opportunities and member interest fill
+ * themselves in from existing records. For Projects & Impact the "activities"
+ * ARE TNR's own projects — nothing comes from Roundu Statistics. */
 const C = { deep: '#0A3D2C', green: '#176B49', line: '#E7EAE8', muted: '#5A6660' };
 const input = 'w-full rounded-xl border px-3 py-2 text-[14px] outline-none focus:border-[#C89A2B]';
 const btn = 'rounded-lg px-3.5 py-2 text-[13px] font-bold disabled:opacity-50';
@@ -22,6 +23,8 @@ export default function InitiativesTab({ toast }) {
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [act, setAct] = useState(null);       // activity being edited / added
+  const isProjects = slug === 'projects';
+  const noun = isProjects ? 'project' : 'activity';
 
   const load = useCallback(async () => {
     const r = await aGet('/api/admin/initiatives');
@@ -144,10 +147,10 @@ export default function InitiativesTab({ toast }) {
 
       <section className="rounded-2xl border bg-white p-5" style={{ borderColor: C.line }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[16px] font-black">Activities ({acts.length})</h3>
+          <h3 className="text-[16px] font-black">{isProjects ? 'TNR projects' : 'Activities'} ({acts.length})</h3>
           {!act && (
             <button type="button" className={btn} style={{ background: C.green, color: '#fff' }} onClick={() => setAct({ ...BLANK_ACT })}>
-              + Add activity
+              + Add {noun}
             </button>
           )}
         </div>
@@ -187,7 +190,7 @@ export default function InitiativesTab({ toast }) {
             </label>
             <div className="mt-4 flex gap-2">
               <button type="button" className={btn} disabled={busy || act.title.trim().length < 3} style={{ background: C.green, color: '#fff' }} onClick={saveAct}>
-                {busy ? 'Saving…' : act.id ? 'Save changes' : 'Add activity'}
+                {busy ? 'Saving…' : act.id ? 'Save changes' : `Add ${noun}`}
               </button>
               <button type="button" className={btn} style={{ background: '#F1F4F2', color: C.deep }} onClick={() => setAct(null)}>Cancel</button>
             </div>
@@ -221,7 +224,9 @@ export default function InitiativesTab({ toast }) {
             ))}
           </ul>
         ) : !act && (
-          <p className="mt-3 text-[13.5px]" style={{ color: C.muted }}>No activities yet. Add the first programme, event or drive for {def.title}.</p>
+          <p className="mt-3 text-[13.5px]" style={{ color: C.muted }}>{isProjects
+            ? 'No projects yet. Add a project TNR has carried out; tick Published to show it on the website.'
+            : `No activities yet. Add the first programme, event or drive for ${def.title}.`}</p>
         )}
       </section>
     </div>

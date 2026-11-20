@@ -1,12 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight, CalendarDays, MapPin, ExternalLink, Users, CheckCircle2, Briefcase, ChevronRight, FolderKanban,
+  ArrowRight, CalendarDays, MapPin, ExternalLink, Users, CheckCircle2, Briefcase, ChevronRight,
 } from 'lucide-react';
 import SiteNav from '@/components/site/SiteNav';
 import SiteFooter from '@/components/site/SiteFooter';
 import { initiativeBySlug, paragraphs } from '@/lib/initiatives';
-import { money } from '@/lib/projects';
 import { iconFor } from './icons';
 
 const mont = { fontFamily: 'var(--font-mulish), Mulish, system-ui, sans-serif' };
@@ -28,6 +27,11 @@ export default function InitiativeView({ slug }) {
   const i = d?.initiative || { title: def.title, tagline: def.tagline, focus: [], about: '' };
   const Icon = iconFor(def.icon);
   const about = paragraphs(i.about);
+  // Projects & Impact lists TNR's own projects (admin-published), not Roundu Statistics.
+  const isProjects = slug === 'projects';
+  const label = def.itemLabel || 'Activities';
+  const one = isProjects ? 'project' : 'activity';
+  const many = isProjects ? 'projects' : 'activities';
 
   return (
     <main id="main" className="light-page flex min-h-screen flex-col bg-[#F5F7F6]" style={mont}>
@@ -66,7 +70,7 @@ export default function InitiativeView({ slug }) {
               )}
               <li className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white ring-1 ring-white/15">
                 <CalendarDays size={14} className="text-[#E8C976]" aria-hidden="true" />
-                {d.activities.length ? `${d.activities.length} ${d.activities.length === 1 ? 'activity' : 'activities'}` : 'No activities published yet'}
+                {d.activities.length ? `${d.activities.length} ${d.activities.length === 1 ? one : many}` : `No ${many} published yet`}
               </li>
               {d.opportunities.length > 0 && (
                 <li className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-white ring-1 ring-white/15">
@@ -114,12 +118,14 @@ export default function InitiativeView({ slug }) {
             )}
           </section>
 
-          {/* Activities */}
+          {/* Activities — for Projects & Impact these are TNR's own projects */}
           <section id="activities" aria-labelledby="act-h" className="scroll-mt-28">
-            <h2 id="act-h" className="text-[1.3rem] font-black text-[#063D2B]">Activities</h2>
+            <h2 id="act-h" className="text-[1.3rem] font-black text-[#063D2B]">{label}</h2>
             {d && !d.activities.length ? (
               <p className="mt-3 rounded-2xl border border-dashed border-gray-200 bg-white px-5 py-6 text-[14.5px] text-gray-600">
-                No activities have been published for this initiative yet. Programmes, events and drives will appear here as they happen.
+                {isProjects
+                  ? 'No TNR projects have been published here yet. Projects will appear as TNR carries them out.'
+                  : 'No activities have been published for this initiative yet. Programmes, events and drives will appear here as they happen.'}
               </p>
             ) : (
               <ol className="mt-4 space-y-4">
@@ -147,40 +153,6 @@ export default function InitiativeView({ slug }) {
               </ol>
             )}
           </section>
-
-          {/* Projects & Impact: the published development projects */}
-          {def.showsProjects && d?.projects && (
-            <section aria-labelledby="proj-h">
-              <div className="flex items-end justify-between gap-3">
-                <h2 id="proj-h" className="text-[1.3rem] font-black text-[#063D2B]">Development projects</h2>
-                <a href="/statistics/projects" className="inline-flex items-center gap-1 text-[13.5px] font-bold text-[#0B6B4F] hover:underline">
-                  All projects <ArrowRight size={14} aria-hidden="true" />
-                </a>
-              </div>
-              {d.projects.stats.total ? (
-                <>
-                  <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <Stat label="Projects recorded" value={d.projects.stats.total} />
-                    <Stat label="Approved cost" value={money(d.projects.stats.approvedCost)} />
-                    {d.projects.stats.byStatus.slice(0, 2).map(s => <Stat key={s.key} label={s.label} value={s.count} />)}
-                  </ul>
-                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-                    {d.projects.projects.map(p => (
-                      <li key={p.id} className="rounded-2xl border border-gray-100 bg-white p-4">
-                        <p className="text-[12px] font-bold uppercase tracking-[.12em] text-[#8A6A12]">{[p.union_council, p.year].filter(Boolean).join(' · ')}</p>
-                        <p className="mt-0.5 font-bold text-[#15231D]">{p.title}</p>
-                        {p.summary && <p className="mt-1 line-clamp-2 text-[13.5px] text-gray-600">{p.summary}</p>}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="mt-3 rounded-2xl border border-dashed border-gray-200 bg-white px-5 py-6 text-[14.5px] text-gray-600">
-                  No development projects have been published yet.
-                </p>
-              )}
-            </section>
-          )}
 
           {/* Open opportunities in this area */}
           {d?.opportunities?.length > 0 && (
@@ -250,11 +222,3 @@ export default function InitiativeView({ slug }) {
   );
 }
 
-function Stat({ label, value }) {
-  return (
-    <li className="rounded-2xl border border-gray-100 bg-white p-4">
-      <p className="text-[1.35rem] font-black text-[#063D2B]">{value}</p>
-      <p className="text-[12.5px] font-semibold text-gray-500">{label}</p>
-    </li>
-  );
-}
