@@ -1,0 +1,291 @@
+'use client';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { ArrowRight, ChevronLeft, ChevronRight, GraduationCap, IdCard, MapPin, Users } from 'lucide-react';
+import VerifiedBadge from '@/components/ui/VerifiedBadge';
+import { executiveHref } from '@/components/site/ExecutiveCard';
+import { academicTitle } from '@/lib/membership/options';
+
+/* ── Union Council Members — premium horizontal cards ──────────────────────
+ *
+ * Same data as before (useLeadership → ucMembers, from /api/public/leadership)
+ * and the same profile link (executiveHref → /council/<slug>); only the
+ * presentation changed. Each card: circular portrait on the left, name with
+ * the verified badge, designation and details on the right, and a layered
+ * dark-green strip with the Union Council and "View Profile".
+ *
+ * MOTION, kept to transform and opacity so it stays on the compositor:
+ *   - scroll reveal: fade + rise + 0.96→1 scale, ~100ms stagger, spring;
+ *   - hover (mouse only): lift 7px, scale 1.015, deeper shadow, gold border,
+ *     and a ≤2.5° tilt that follows the pointer — written to motion values,
+ *     so moving the mouse never re-renders React;
+ *   - touch devices: no tilt, no hover-only effects; reveal, swipe and press
+ *     animations remain;
+ *   - prefers-reduced-motion: MotionProvider (reducedMotion="user") strips the
+ *     transforms and the CSS keyframes are switched off in globals.css.
+ *
+ * More than PAGE members → pages with previous/next, swipe and arrow keys.
+ * No autoplay.
+ */
+
+const PAGE = 6;
+const C = { deep: '#063D2B', green: '#0B6B4F', gold: '#C9A227', goldLt: '#E8C976', ink: '#15231D' };
+const EASE = [0.22, 1, 0.36, 1];
+const FOCUS_DEFAULT = '50% 20%';      // same face-safe crop as LeadershipCard
+
+const initials = (m) => String(m?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+/** Fine pointer + hover capable + motion allowed → tilt. Read once on mount. */
+function useCanTilt() {
+  const reduce = useReducedMotion();
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const set = () => setOk(mq.matches && !reduce);
+    set();
+    mq.addEventListener?.('change', set);
+    return () => mq.removeEventListener?.('change', set);
+  }, [reduce]);
+  return ok;
+}
+
+function Portrait({ member, priority }) {
+  const [failed, setFailed] = useState(false);
+  const src = member.photo_url || `/executive/${member.slug}.jpg`;
+  return (
+    <div className="tnr-ucm-portrait relative shrink-0">
+      {/* Soft glow, only visible on hover */}
+      <span aria-hidden="true" className="tnr-ucm-glow pointer-events-none absolute -inset-3 rounded-full" />
+      {/* Gold ring — a conic gradient that turns slowly while the card is hovered */}
+      <span aria-hidden="true" className="tnr-ucm-ring absolute inset-0 rounded-full" />
+      <div className="tnr-ucm-photo absolute inset-[4px] overflow-hidden rounded-full bg-[#F3EEDC]">
+        {failed ? (
+          <span className="grid h-full w-full place-items-center text-[26px] font-black text-white"
+            style={{ background: `linear-gradient(140deg, ${C.green}, ${C.deep})` }}>{initials(member)}</span>
+        ) : (
+          <Image src={src} alt={member.name || 'Union Council Member'} fill sizes="(max-width: 639px) 92px, 132px"
+            priority={priority} onError={() => setFailed(true)}
+            className="tnr-ucm-img object-cover" style={{ objectPosition: member.photo_position || FOCUS_DEFAULT }} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function UcMemberCard({ member, index = 0, tilt = false, priority = false }) {
+  const href = executiveHref(member);
+  const place = String(member.affiliation || member.organisation || '').trim();
+  const designation = String(member.designation || '').trim() || 'Union Council Member';
+  const second = member.membership_id
+    ? { icon: IdCard, text: `Member No: ${member.membership_id}` }
+    : (member.profession || academicTitle(member.qualification, member.field))
+      ? { icon: GraduationCap, text: member.profession || academicTitle(member.qualification, member.field) }
+      : null;
+
+  // Pointer tilt — motion values + springs, no React state, no re-renders.
+  const ref = useRef(null);
+  const px = useMotionValue(0);
+  const py = useMotionValue(0);
+  const rx = useSpring(useTransform(py, [-0.5, 0.5], [2.5, -2.5]), { stiffness: 220, damping: 22 });
+  const ry = useSpring(useTransform(px, [-0.5, 0.5], [-2.5, 2.5]), { stiffness: 220, damping: 22 });
+  const onMove = useCallback((e) => {
+    if (!tilt || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width - 0.5);
+    py.set((e.clientY - r.top) / r.height - 0.5);
+  }, [tilt, px, py]);
+  const onLeave = useCallback(() => { px.set(0); py.set(0); }, [px, py]);
+
+  return (
+    <motion.li
+      variants={{
+        hidden: { opacity: 0, y: 28, scale: 0.96 },
+        show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 170, damping: 22, mass: 0.9 } },
+      }}
+      className="list-none [perspective:1200px]">
+      <motion.article
+        ref={ref}
+        onPointerMove={onMove} onPointerLeave={onLeave}
+        style={tilt ? { rotateX: rx, rotateY: ry, transformStyle: 'preserve-3d' } : undefined}
+        whileHover={{ y: -7, scale: 1.015, transition: { type: 'spring', stiffness: 300, damping: 24 } }}
+        className="tnr-ucm-card group relative h-full overflow-hidden rounded-[22px] border will-change-transform"
+        aria-labelledby={`ucm-${member.slug}`}>
+        {/* Cream gradient that warms on hover (cross-faded, not repainted) */}
+        <span aria-hidden="true" className="tnr-ucm-bg absolute inset-0" />
+        <span aria-hidden="true" className="tnr-ucm-bg-hover absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+        {/* Gold corner sweep, top right */}
+        <svg aria-hidden="true" viewBox="0 0 120 80" className="tnr-ucm-corner pointer-events-none absolute right-0 top-0 h-[78px] w-[118px]">
+          <defs><linearGradient id={`g-${member.slug}`} x1="0" x2="1"><stop offset="0" stopColor={C.goldLt} stopOpacity="0" /><stop offset="1" stopColor={C.goldLt} stopOpacity="0.85" /></linearGradient></defs>
+          <path d="M20 0 C70 6 104 30 120 76 L120 0 Z" fill={`url(#g-${member.slug})`} />
+        </svg>
+
+        <div className="relative flex min-h-[176px] sm:min-h-[196px]">
+          {/* Portrait */}
+          <div className="relative z-20 shrink-0 pl-4 pt-4 sm:absolute sm:left-5 sm:top-1/2 sm:-translate-y-1/2 sm:p-0">
+            <Portrait member={member} priority={priority} />
+          </div>
+
+          {/* Details */}
+          <div className="relative z-10 min-w-0 flex-1 pb-[78px] pl-3.5 pr-4 pt-4 sm:pb-[86px] sm:pl-[176px] sm:pr-6 sm:pt-6">
+            <h3 id={`ucm-${member.slug}`} className="flex items-center gap-2 text-[19px] font-black leading-tight sm:text-[23px]">
+              <span className="tnr-ucm-name truncate">{member.name}</span>
+              <span className="tnr-ucm-badge inline-flex"><VerifiedBadge size={20} title="Verified TNR member" /></span>
+            </h3>
+            <p className="mt-0.5 text-[13.5px] font-semibold text-[#5B6560] sm:text-[14.5px]">{designation}</p>
+            <ul className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[#2F3A35] sm:text-[13.5px]">
+              {place && (
+                <li className="flex items-center gap-1.5">
+                  <MapPin size={15} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#0B6B4F]" />
+                  <span className="truncate">UC: {place}</span>
+                </li>
+              )}
+              {place && second && <li aria-hidden="true" className="hidden h-4 w-px bg-[#D9CFA8] sm:block" />}
+              {second && (
+                <li className="flex min-w-0 items-center gap-1.5">
+                  <second.icon size={15} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#0B6B4F]" />
+                  <span className="truncate">{second.text}</span>
+                </li>
+              )}
+            </ul>
+          </div>
+
+          {/* Layered green strip */}
+          <div className="tnr-ucm-strip absolute bottom-0 right-0 z-10 flex h-[62px] items-center gap-3 pl-4 pr-3 left-0 sm:left-[112px] sm:h-[66px] sm:pl-[80px] sm:pr-4">
+            <span aria-hidden="true" className="tnr-ucm-strip-glide pointer-events-none absolute inset-0" />
+            <span className="relative flex min-w-0 items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-bold text-white ring-1 ring-white/10">
+              <Users size={16} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#E8C976]" />
+              <span className="truncate">{place ? `UC: ${place}` : 'Union Council'}</span>
+            </span>
+            <span aria-hidden="true" className="relative hidden h-7 w-px bg-white/20 sm:block" />
+            <motion.a href={href} whileTap={{ scale: 0.97 }}
+              aria-label={`View profile of ${member.name}`}
+              className="tnr-ucm-btn relative ml-auto inline-flex shrink-0 items-center gap-2 overflow-hidden rounded-full px-4 py-2 text-[13px] font-extrabold sm:px-5 sm:text-[14px]">
+              <span aria-hidden="true" className="tnr-ucm-shine absolute inset-y-0 -left-1/2 w-1/2" />
+              <span className="relative">View Profile</span>
+              <ArrowRight size={16} strokeWidth={2.6} aria-hidden="true" className="tnr-ucm-arrow relative" />
+            </motion.a>
+          </div>
+        </div>
+      </motion.article>
+    </motion.li>
+  );
+}
+
+/** A grid of cards with the staggered reveal. Used on the home page and on
+ *  /about/uc-members, so the two cannot drift apart. */
+export function UcMembersGrid({ members, priorityCount = 2 }) {
+  const tilt = useCanTilt();
+  return (
+    <motion.ul
+      initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.15 }}
+      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } } }}
+      className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
+      {members.map((m, i) => <UcMemberCard key={m.slug} member={m} index={i} tilt={tilt} priority={i < priorityCount} />)}
+    </motion.ul>
+  );
+}
+
+function Heading() {
+  const rise = (d) => ({ hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE, delay: d } } });
+  return (
+    <motion.header initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.6 }} className="text-center">
+      <div className="flex items-center justify-center gap-4">
+        <motion.span aria-hidden="true" className="h-px w-12 origin-right bg-gradient-to-l from-[#C9A227] to-transparent sm:w-24"
+          variants={{ hidden: { scaleX: 0 }, show: { scaleX: 1, transition: { duration: 0.8, ease: EASE, delay: 0.15 } } }} />
+        <motion.p variants={rise(0)} className="text-[11px] font-extrabold uppercase tracking-[.34em] text-[#063D2B] sm:text-[12.5px]">
+          TNR Union Councils
+        </motion.p>
+        <motion.span aria-hidden="true" className="h-px w-12 origin-left bg-gradient-to-r from-[#C9A227] to-transparent sm:w-24"
+          variants={{ hidden: { scaleX: 0 }, show: { scaleX: 1, transition: { duration: 0.8, ease: EASE, delay: 0.15 } } }} />
+      </div>
+      <div className="overflow-hidden">
+        <motion.h2 id="ucm-heading" variants={{ hidden: { opacity: 0, y: '60%' }, show: { opacity: 1, y: 0, transition: { duration: 0.75, ease: EASE, delay: 0.1 } } }}
+          className="mt-3 text-[30px] font-black leading-tight text-[#0A2E22] sm:text-[44px]">
+          Meet Our UC Members
+        </motion.h2>
+      </div>
+      <motion.p variants={rise(0.28)} className="mx-auto mt-3 max-w-2xl text-[14px] leading-relaxed text-[#4E5A54] sm:text-[16px]">
+        Dedicated representatives working for the development and betterment of their Union Councils.
+      </motion.p>
+    </motion.header>
+  );
+}
+
+function ViewAll({ href, count }) {
+  return (
+    <div className="mt-10 flex items-center justify-center gap-4">
+      <span aria-hidden="true" className="hidden h-px w-24 bg-gradient-to-l from-[#C9A227]/70 to-transparent sm:block" />
+      <motion.a href={href} whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
+        className="tnr-ucm-all group inline-flex items-center gap-3 rounded-full px-7 py-3.5 text-[15px] font-extrabold text-white">
+        <Users size={18} aria-hidden="true" className="text-[#E8C976]" />
+        View All UC Members{count ? <span className="rounded-full bg-white/15 px-2 py-0.5 text-[12px]">{count}</span> : null}
+        <ArrowRight size={17} strokeWidth={2.6} aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1" />
+      </motion.a>
+      <span aria-hidden="true" className="hidden h-px w-24 bg-gradient-to-r from-[#C9A227]/70 to-transparent sm:block" />
+    </div>
+  );
+}
+
+/** The home-page section. Renders nothing while loading or when nobody is
+ *  appointed — the same rule the old section followed. */
+export default function UcMembersShowcase({ members, loading, viewAllHref = '/about/uc-members' }) {
+  const list = useMemo(() => members || [], [members]);
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const [[page, dir], setPage] = useState([0, 0]);
+  const go = useCallback((d) => setPage(([p]) => [Math.min(pages - 1, Math.max(0, p + d)), d]), [pages]);
+  const jump = (i) => setPage(([p]) => [i, i > p ? 1 : -1]);
+  const reduce = useReducedMotion();
+
+  if (loading || !list.length) return null;
+  const shown = list.slice(page * PAGE, page * PAGE + PAGE);
+  const paged = pages > 1;
+
+  return (
+    <section aria-labelledby="ucm-heading" className="tnr-ucm-section relative w-full overflow-hidden pb-16 pt-4">
+      <span aria-hidden="true" className="pointer-events-none absolute -left-24 top-0 h-72 w-72 rounded-full bg-[#C9A227]/10 blur-3xl" />
+      <span aria-hidden="true" className="pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#0B6B4F]/10 blur-3xl" />
+      <div className="relative mx-auto max-w-[1400px] px-4">
+        <Heading />
+
+        <div className="relative mt-10"
+          role={paged ? 'region' : undefined} aria-roledescription={paged ? 'carousel' : undefined}
+          aria-label={paged ? `UC Members, page ${page + 1} of ${pages}` : undefined}
+          tabIndex={paged ? 0 : undefined}
+          onKeyDown={paged ? (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } } : undefined}>
+          {paged ? (
+            <AnimatePresence mode="wait" custom={dir} initial={false}>
+              <motion.div key={page} custom={dir}
+                initial={reduce ? { opacity: 0 } : { opacity: 0, x: dir * 60 }}
+                animate={{ opacity: 1, x: 0, transition: { duration: 0.45, ease: EASE } }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -60, transition: { duration: 0.25, ease: EASE } }}
+                drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18}
+                onDragEnd={(_, info) => { if (info.offset.x < -70) go(1); else if (info.offset.x > 70) go(-1); }}
+                className="touch-pan-y">
+                <UcMembersGrid members={shown} />
+              </motion.div>
+            </AnimatePresence>
+          ) : <UcMembersGrid members={shown} />}
+        </div>
+
+        {paged && (
+          <div className="mt-7 flex items-center justify-center gap-3">
+            <button type="button" onClick={() => go(-1)} disabled={page === 0} aria-label="Previous UC members"
+              className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronLeft size={20} aria-hidden="true" /></button>
+            <div className="flex items-center gap-2" role="tablist" aria-label="Pages">
+              {Array.from({ length: pages }, (_, i) => (
+                <button key={i} type="button" role="tab" aria-selected={i === page} aria-label={`Page ${i + 1}`} onClick={() => jump(i)}
+                  className={`h-2.5 rounded-full transition-all duration-300 ${i === page ? 'w-7 bg-[#0B6B4F]' : 'w-2.5 bg-[#0B6B4F]/25 hover:bg-[#0B6B4F]/45'}`} />
+              ))}
+            </div>
+            <button type="button" onClick={() => go(1)} disabled={page >= pages - 1} aria-label="Next UC members"
+              className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronRight size={20} aria-hidden="true" /></button>
+          </div>
+        )}
+
+        {viewAllHref && <ViewAll href={viewAllHref} count={list.length} />}
+      </div>
+    </section>
+  );
+}

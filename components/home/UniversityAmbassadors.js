@@ -1,5 +1,6 @@
 'use client';
 import AmbassadorSection from './AmbassadorSection';
+import UcMembersShowcase from './UcMembersShowcase';
 import { useLeadership } from '@/components/site/useLeadership';
 
 /* The wording under each heading. Kept here as named constants, beside the
@@ -29,11 +30,9 @@ export const UC_MEMBERS_INTRO =
 /** Union Council Members — directly after the Central Executive Committee. */
 export function UcMembers() {
   const { ucMembers, loading } = useLeadership();
-  return (
-    <AmbassadorSection title="Union Council Members" intro={UC_MEMBERS_INTRO}
-      members={ucMembers} loading={loading}
-      viewAllHref="/about/uc-members" />
-  );
+  /* Premium horizontal cards (UcMembersShowcase). Same data, same profile
+     links and the same "nothing until someone is appointed" rule. */
+  return <UcMembersShowcase members={ucMembers} loading={loading} viewAllHref="/about/uc-members" />;
 }
 
 /** Country Ambassadors — after the Union Council Members. */

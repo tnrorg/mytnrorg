@@ -1,7 +1,7 @@
 'use client';
 import DocPage, { Section, P } from '@/components/site/DocPage';
 import Breakout from '@/components/site/Breakout';
-import { AmbassadorGrid } from '@/components/home/AmbassadorSection';
+import { UcMembersGrid } from '@/components/home/UcMembersShowcase';
 import { UC_MEMBERS_INTRO } from '@/components/home/UniversityAmbassadors';
 import { useLeadership } from '@/components/site/useLeadership';
 
@@ -21,16 +21,13 @@ export default function UcMembersPage() {
         {/* Out of the reading column — see components/site/Breakout.js. */}
         <Breakout>
           {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6"
-              aria-hidden="true">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6" aria-hidden="true">
               {[0, 1, 2, 3].map(i => (
-                <div key={i}
-                  className="h-[16rem] sm:h-[25rem] rounded-tnr-lg border border-gray-100
-                    bg-white/60 animate-pulse" />
+                <div key={i} className="h-[176px] sm:h-[196px] rounded-[22px] border border-gray-100 bg-white/60 animate-pulse" />
               ))}
             </div>
           ) : ucMembers.length ? (
-            <AmbassadorGrid members={ucMembers} />
+            <UcMembersGrid members={ucMembers} />
           ) : (
             <p className="text-sm text-gray-500">
               Union Council Members will appear here once they are appointed.
