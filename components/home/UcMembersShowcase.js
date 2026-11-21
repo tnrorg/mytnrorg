@@ -1,7 +1,7 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { ArrowRight, Briefcase, ChevronLeft, ChevronRight, GraduationCap, IdCard, MapPin, Users } from 'lucide-react';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
 import { executiveHref } from '@/components/site/ExecutiveCard';
@@ -16,7 +16,9 @@ import { academicTitle } from '@/lib/membership/options';
  * dark-green strip with the Union Council and "View Profile".
  *
  * MOTION, kept to transform and opacity so it stays on the compositor:
- *   - scroll reveal: fade + rise + 0.96→1 scale, ~100ms stagger, spring;
+ *   - reveal: cards come in one by one (160ms apart) as they reach the
+ *     viewport — card rises and settles, then the portrait pops, the name,
+ *     designation and details rise, and the green strip slides in;
  *   - hover (mouse only): lift 7px, scale 1.015, deeper shadow, gold border,
  *     and a ≤2.5° tilt that follows the pointer — written to motion values,
  *     so moving the mouse never re-renders React;
@@ -33,6 +35,48 @@ const PAGE = 6;
 const C = { deep: '#063D2B', green: '#0B6B4F', gold: '#C9A227', goldLt: '#E8C976', ink: '#15231D' };
 const EASE = [0.22, 1, 0.36, 1];
 const FOCUS_DEFAULT = '50% 20%';      // same face-safe crop as LeadershipCard
+
+/* ── One-by-one reveal ────────────────────────────────────────────────────
+ * Each card watches its own visibility. When it scrolls into view it asks the
+ * grid's queue for a start time; the queue hands out slots GAP seconds apart,
+ * so cards always come in one after another — whether the whole grid is on
+ * screen at once (desktop) or rows arrive as you scroll (mobile). A card that
+ * enters long after the previous one starts straight away. */
+const GAP = 0.16;
+const RevealQueue = createContext(null);
+function useRevealQueue() {
+  const next = useRef(0);
+  return useCallback(() => {
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+    const start = Math.max(now, next.current);
+    next.current = start + GAP;
+    return start - now;
+  }, []);
+}
+
+const CARD = {
+  hidden: { opacity: 0, y: 36, scale: 0.94 },
+  show: (d = 0) => ({
+    opacity: 1, y: 0, scale: 1,
+    transition: {
+      type: 'spring', stiffness: 160, damping: 20, mass: 0.9, delay: d,
+      opacity: { duration: 0.35, ease: 'easeOut', delay: d },
+      delayChildren: d + 0.12, staggerChildren: 0.07,
+    },
+  }),
+};
+const POP = {
+  hidden: { opacity: 0, scale: 0.6, rotate: -14 },
+  show: { opacity: 1, scale: 1, rotate: 0, transition: { type: 'spring', stiffness: 260, damping: 17 } },
+};
+const RISE = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: EASE } },
+};
+const SLIDE = {
+  hidden: { opacity: 0, x: 70 },
+  show: { opacity: 1, x: 0, transition: { duration: 0.6, ease: EASE } },
+};
 
 const initials = (m) => String(m?.name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
@@ -105,12 +149,20 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
   }, [tilt, px, py]);
   const onLeave = useCallback(() => { px.set(0); py.set(0); }, [px, py]);
 
+  // One-by-one reveal: wait until this card is on screen, then take a slot.
+  const slot = useContext(RevealQueue);
+  const liRef = useRef(null);
+  const inView = useInView(liRef, { once: true, amount: 0.25 });
+  const [delay, setDelay] = useState(null);
+  useEffect(() => {
+    if (inView && delay === null) setDelay(slot ? slot() : index * GAP);
+  }, [inView, delay, slot, index]);
+
   return (
     <motion.li
-      variants={{
-        hidden: { opacity: 0, y: 28, scale: 0.96 },
-        show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 170, damping: 22, mass: 0.9 } },
-      }}
+      ref={liRef}
+      variants={CARD} custom={delay ?? 0}
+      initial="hidden" animate={delay === null ? 'hidden' : 'show'}
       className="list-none [perspective:1200px]">
       <motion.article
         ref={ref}
@@ -131,17 +183,21 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
         <div className="relative flex min-h-[176px] sm:min-h-[196px]">
           {/* Portrait */}
           <div className="relative z-20 shrink-0 pl-4 pt-4 sm:absolute sm:left-5 sm:top-1/2 sm:-translate-y-1/2 sm:p-0">
-            <Portrait member={member} priority={priority} />
+            {/* Animated on an inner wrapper: the outer one owns the
+                sm:-translate-y-1/2 centring, which a motion transform would replace. */}
+            <motion.div variants={POP}>
+              <Portrait member={member} priority={priority} />
+            </motion.div>
           </div>
 
           {/* Details */}
           <div className="relative z-10 min-w-0 flex-1 pb-[78px] pl-3.5 pr-4 pt-4 sm:pb-[86px] sm:pl-[176px] sm:pr-6 sm:pt-6">
-            <h3 id={`ucm-${member.slug}`} className="flex items-center gap-2 text-[19px] font-black leading-tight sm:text-[23px]">
+            <motion.h3 variants={RISE} id={`ucm-${member.slug}`} className="flex items-center gap-2 text-[19px] font-black leading-tight sm:text-[23px]">
               <span className="tnr-ucm-name truncate">{member.name}</span>
               <span className="tnr-ucm-badge inline-flex"><VerifiedBadge size={20} title="Verified TNR member" /></span>
-            </h3>
-            <p className="mt-0.5 text-[13.5px] font-semibold text-[#5B6560] sm:text-[14.5px]">{designation}</p>
-            <ul className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[#2F3A35] sm:text-[13.5px]">
+            </motion.h3>
+            <motion.p variants={RISE} className="mt-0.5 text-[13.5px] font-semibold text-[#5B6560] sm:text-[14.5px]">{designation}</motion.p>
+            <motion.ul variants={RISE} className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[#2F3A35] sm:text-[13.5px]">
               {place && (
                 <li className="flex items-center gap-1.5">
                   <MapPin size={15} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#0B6B4F]" />
@@ -156,11 +212,11 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
                   <span className="truncate">{d.text}</span>
                 </li>
               ))}
-            </ul>
+            </motion.ul>
           </div>
 
-          {/* Layered green strip */}
-          <div className="tnr-ucm-strip absolute bottom-0 right-0 z-10 flex h-[62px] items-center gap-3 pl-4 pr-3 left-0 sm:left-[112px] sm:h-[66px] sm:pl-[80px] sm:pr-4">
+          {/* Layered green strip — slides in from the right last */}
+          <motion.div variants={SLIDE} className="tnr-ucm-strip absolute bottom-0 right-0 z-10 flex h-[62px] items-center gap-3 pl-4 pr-3 left-0 sm:left-[112px] sm:h-[66px] sm:pl-[80px] sm:pr-4">
             <span aria-hidden="true" className="tnr-ucm-strip-glide pointer-events-none absolute inset-0" />
             <span className="relative flex min-w-0 items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-bold text-white ring-1 ring-white/10">
               <Users size={16} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#E8C976]" />
@@ -174,7 +230,7 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
               <span className="relative">View Profile</span>
               <ArrowRight size={16} strokeWidth={2.6} aria-hidden="true" className="tnr-ucm-arrow relative" />
             </motion.a>
-          </div>
+          </motion.div>
         </div>
       </motion.article>
     </motion.li>
@@ -185,13 +241,13 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
  *  /about/uc-members, so the two cannot drift apart. */
 export function UcMembersGrid({ members, priorityCount = 2 }) {
   const tilt = useCanTilt();
+  const slot = useRevealQueue();
   return (
-    <motion.ul
-      initial="hidden" whileInView="show" viewport={{ once: true, amount: 0.15 }}
-      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } } }}
-      className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
-      {members.map((m, i) => <UcMemberCard key={m.slug} member={m} index={i} tilt={tilt} priority={i < priorityCount} />)}
-    </motion.ul>
+    <RevealQueue.Provider value={slot}>
+      <ul className="grid grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
+        {members.map((m, i) => <UcMemberCard key={m.slug} member={m} index={i} tilt={tilt} priority={i < priorityCount} />)}
+      </ul>
+    </RevealQueue.Provider>
   );
 }
 
