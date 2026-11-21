@@ -17,9 +17,14 @@ export const fetchCache = 'force-no-store';
 const EMPTY = { advisory: [], executive: [], ucMembers: [], ambassadors: [], countryAmbassadors: [] };
 export async function GET() {
   try {
-    const { data, error } = await supabaseAdmin().from('leadership_profiles')
-      .select('body, slug, name, designation, qualification, field, affiliation, summary, expertise, duties, photo_url, sort_order')
+    const db = supabaseAdmin();
+    const COLS = 'body, slug, name, designation, qualification, field, affiliation, summary, expertise, duties, photo_url, sort_order';
+    const query = (cols) => db.from('leadership_profiles').select(cols)
       .eq('active', true).order('sort_order').order('created_at');
+    /* member_id arrives with migration_leadership_member_link.sql; without it
+       the roster still loads, just without villages. */
+    let { data, error } = await query(`${COLS}, member_id`);
+    if (error && /member_id/.test(error.message || '')) ({ data, error } = await query(COLS));
 
     // `failed` is the point of this branch. Previously a database error and a
     // genuinely empty table both returned empty arrays, so the client could not
@@ -29,7 +34,17 @@ export async function GET() {
     // and accept an empty result.
     if (error) return ok({ ...EMPTY, failed: true });
 
-    const rows = data || [];
+    /* UC coordinators show their village on the card, read from the linked
+       membership record. Only the village name leaves the server — never the
+       member's id, contact details or anything else on that record. */
+    const ucIds = [...new Set((data || []).filter(r => r.body === 'uc_team' && r.member_id).map(r => r.member_id))];
+    let villages = new Map();
+    if (ucIds.length) {
+      const { data: ms } = await db.from('membership_members').select('id, village').in('id', ucIds);
+      villages = new Map((ms || []).map(m => [m.id, String(m.village || '').trim()]));
+    }
+    const rows = (data || []).map(({ member_id, ...r }) =>
+      r.body === 'uc_team' ? { ...r, village: villages.get(member_id) || null } : r);
     return ok({
       advisory:  rows.filter(r => r.body === 'advisory'),
       executive: rows.filter(r => r.body === 'executive'),

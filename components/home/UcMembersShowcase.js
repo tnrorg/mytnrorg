@@ -125,6 +125,9 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
   /* The office is Union Council COORDINATOR. Older rows were saved with the
      roster's name ("Union Council Member"); that wording is replaced by the
      office title, while any other designation an admin typed is kept. */
+  /* Location line = the coordinator's village; the Union Council is shown once,
+     in the green strip below. */
+  const village = String(member.village || '').trim();
   const stored = String(member.designation || '').trim();
   const designation = !stored || /\bmembers?\b/i.test(stored) ? 'Union Council Coordinator' : stored;
   /* Degree and field of study, as on the other leadership rosters
@@ -199,15 +202,16 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
             </motion.h3>
             <motion.p variants={RISE} className="mt-0.5 text-[13.5px] font-semibold text-[#5B6560] sm:text-[14.5px]">{designation}</motion.p>
             <motion.ul variants={RISE} className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] text-[#2F3A35] sm:text-[13.5px]">
-              {place && (
-                <li className="flex items-center gap-1.5">
+              {village && (
+                <li className="flex min-w-0 items-center gap-1.5">
                   <MapPin size={15} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#0B6B4F]" />
-                  <span className="truncate">UC: {place}</span>
+                  <span className="sr-only">Village: </span>
+                  <span className="truncate">{village}</span>
                 </li>
               )}
               {details.map((d, k) => (
                 <li key={d.label} className="flex min-w-0 items-center gap-1.5">
-                  {(place || k > 0) && <span aria-hidden="true" className="mr-2.5 hidden h-4 w-px bg-[#D9CFA8] sm:block" />}
+                  {(village || k > 0) && <span aria-hidden="true" className="mr-2.5 hidden h-4 w-px bg-[#D9CFA8] sm:block" />}
                   <d.icon size={15} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#0B6B4F]" />
                   <span className="sr-only">{d.label}: </span>
                   <span className="truncate">{d.text}</span>
