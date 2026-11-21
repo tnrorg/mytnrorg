@@ -27,11 +27,27 @@ import { academicTitle } from '@/lib/membership/options';
  *   - prefers-reduced-motion: MotionProvider (reducedMotion="user") strips the
  *     transforms and the CSS keyframes are switched off in globals.css.
  *
- * More than PAGE members → pages with previous/next, swipe and arrow keys.
- * No autoplay.
+ * Home page: 2 cards per page on desktop, 1 on mobile/tablet; previous/next,
+ * swipe and arrow keys move between pages. No autoplay.
  */
 
-const PAGE = 6;
+/* Cards per page on the home page: 2 side by side on desktop, 1 on mobile and
+   tablet. The /about/uc-members directory still lists everyone in a grid. */
+const DESKTOP_MQ = '(min-width: 1024px)';
+function usePerPage() {
+  const read = () => (typeof window !== 'undefined' && window.matchMedia?.(DESKTOP_MQ).matches ? 2 : 1);
+  const [n, setN] = useState(read);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia(DESKTOP_MQ);
+    const set = () => setN(mq.matches ? 2 : 1);
+    set();
+    mq.addEventListener?.('change', set);
+    return () => mq.removeEventListener?.('change', set);
+  }, []);
+  return n;
+}
+const MAX_DOTS = 8;                    // more pages than this → "3 / 12" counter instead of dots
 const C = { deep: '#063D2B', green: '#0B6B4F', gold: '#C9A227', goldLt: '#E8C976', ink: '#15231D' };
 const EASE = [0.22, 1, 0.36, 1];
 const FOCUS_DEFAULT = '50% 20%';      // same face-safe crop as LeadershipCard
@@ -296,14 +312,25 @@ function ViewAll({ href, count }) {
  *  appointed — the same rule the old section followed. */
 export default function UcMembersShowcase({ members, loading, viewAllHref = '/about/uc-members' }) {
   const list = useMemo(() => members || [], [members]);
-  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  const perPage = usePerPage();
+  const pages = Math.max(1, Math.ceil(list.length / perPage));
   const [[page, dir], setPage] = useState([0, 0]);
   const go = useCallback((d) => setPage(([p]) => [Math.min(pages - 1, Math.max(0, p + d)), d]), [pages]);
   const jump = (i) => setPage(([p]) => [i, i > p ? 1 : -1]);
   const reduce = useReducedMotion();
 
+  // Switching between desktop and mobile keeps the same first card in view.
+  const prevPer = useRef(perPage);
+  useEffect(() => {
+    if (prevPer.current === perPage) return;
+    const old = prevPer.current;
+    prevPer.current = perPage;
+    setPage(([p]) => [Math.min(pages - 1, Math.floor((p * old) / perPage)), 0]);
+  }, [perPage, pages]);
+
   if (loading || !list.length) return null;
-  const shown = list.slice(page * PAGE, page * PAGE + PAGE);
+  const current = Math.min(page, pages - 1);
+  const shown = list.slice(current * perPage, current * perPage + perPage);
   const paged = pages > 1;
 
   return (
@@ -315,12 +342,12 @@ export default function UcMembersShowcase({ members, loading, viewAllHref = '/ab
 
         <div className="relative mt-10"
           role={paged ? 'region' : undefined} aria-roledescription={paged ? 'carousel' : undefined}
-          aria-label={paged ? `UC Coordinators, page ${page + 1} of ${pages}` : undefined}
+          aria-label={paged ? `UC Coordinators, page ${current + 1} of ${pages}` : undefined}
           tabIndex={paged ? 0 : undefined}
           onKeyDown={paged ? (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } } : undefined}>
           {paged ? (
             <AnimatePresence mode="wait" custom={dir} initial={false}>
-              <motion.div key={page} custom={dir}
+              <motion.div key={`${perPage}-${current}`} custom={dir}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, x: dir * 60 }}
                 animate={{ opacity: 1, x: 0, transition: { duration: 0.45, ease: EASE } }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -60, transition: { duration: 0.25, ease: EASE } }}
@@ -335,15 +362,21 @@ export default function UcMembersShowcase({ members, loading, viewAllHref = '/ab
 
         {paged && (
           <div className="mt-7 flex items-center justify-center gap-3">
-            <button type="button" onClick={() => go(-1)} disabled={page === 0} aria-label="Previous UC coordinators"
+            <button type="button" onClick={() => go(-1)} disabled={current === 0} aria-label="Previous UC coordinators"
               className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronLeft size={20} aria-hidden="true" /></button>
-            <div className="flex items-center gap-2" role="tablist" aria-label="Pages">
-              {Array.from({ length: pages }, (_, i) => (
-                <button key={i} type="button" role="tab" aria-selected={i === page} aria-label={`Page ${i + 1}`} onClick={() => jump(i)}
-                  className={`h-2.5 rounded-full transition-all duration-300 ${i === page ? 'w-7 bg-[#0B6B4F]' : 'w-2.5 bg-[#0B6B4F]/25 hover:bg-[#0B6B4F]/45'}`} />
-              ))}
-            </div>
-            <button type="button" onClick={() => go(1)} disabled={page >= pages - 1} aria-label="Next UC coordinators"
+            {pages <= MAX_DOTS ? (
+              <div className="flex items-center gap-2" role="tablist" aria-label="Pages">
+                {Array.from({ length: pages }, (_, i) => (
+                  <button key={i} type="button" role="tab" aria-selected={i === current} aria-label={`Page ${i + 1}`} onClick={() => jump(i)}
+                    className={`h-2.5 rounded-full transition-all duration-300 ${i === current ? 'w-7 bg-[#0B6B4F]' : 'w-2.5 bg-[#0B6B4F]/25 hover:bg-[#0B6B4F]/45'}`} />
+                ))}
+              </div>
+            ) : (
+              <span className="min-w-[64px] text-center text-[14px] font-extrabold tabular-nums text-[#063D2B]" aria-live="polite">
+                {current + 1} <span className="font-semibold text-[#0B6B4F]/60">/ {pages}</span>
+              </span>
+            )}
+            <button type="button" onClick={() => go(1)} disabled={current >= pages - 1} aria-label="Next UC coordinators"
               className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronRight size={20} aria-hidden="true" /></button>
           </div>
         )}
