@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight, ChevronLeft, ChevronRight, GraduationCap, IdCard, MapPin, Users } from 'lucide-react';
+import { ArrowRight, Briefcase, ChevronLeft, ChevronRight, GraduationCap, IdCard, MapPin, Users } from 'lucide-react';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
 import { executiveHref } from '@/components/site/ExecutiveCard';
 import { academicTitle } from '@/lib/membership/options';
@@ -65,7 +65,7 @@ function Portrait({ member, priority }) {
           <span className="grid h-full w-full place-items-center text-[26px] font-black text-white"
             style={{ background: `linear-gradient(140deg, ${C.green}, ${C.deep})` }}>{initials(member)}</span>
         ) : (
-          <Image src={src} alt={member.name || 'Union Council Member'} fill sizes="(max-width: 639px) 92px, 132px"
+          <Image src={src} alt={member.name || 'Union Council Coordinator'} fill sizes="(max-width: 639px) 92px, 132px"
             priority={priority} onError={() => setFailed(true)}
             className="tnr-ucm-img object-cover" style={{ objectPosition: member.photo_position || FOCUS_DEFAULT }} />
         )}
@@ -77,12 +77,19 @@ function Portrait({ member, priority }) {
 export function UcMemberCard({ member, index = 0, tilt = false, priority = false }) {
   const href = executiveHref(member);
   const place = String(member.affiliation || member.organisation || '').trim();
-  const designation = String(member.designation || '').trim() || 'Union Council Member';
-  const second = member.membership_id
-    ? { icon: IdCard, text: `Member No: ${member.membership_id}` }
-    : (member.profession || academicTitle(member.qualification, member.field))
-      ? { icon: GraduationCap, text: member.profession || academicTitle(member.qualification, member.field) }
-      : null;
+  /* The office is Union Council COORDINATOR. Older rows were saved with the
+     roster's name ("Union Council Member"); that wording is replaced by the
+     office title, while any other designation an admin typed is kept. */
+  const stored = String(member.designation || '').trim();
+  const designation = !stored || /\bmembers?\b/i.test(stored) ? 'Union Council Coordinator' : stored;
+  /* Degree and field of study, as on the other leadership rosters
+     ("BS Software Engineering", "MPhil Chemistry"), then the profession. */
+  const degree = academicTitle(member.qualification, member.field);
+  const details = [
+    degree && { icon: GraduationCap, text: degree, label: 'Degree and field of study' },
+    member.profession && member.profession !== degree && { icon: Briefcase, text: member.profession, label: 'Profession' },
+    member.membership_id && { icon: IdCard, text: `Member No: ${member.membership_id}`, label: 'Membership number' },
+  ].filter(Boolean);
 
   // Pointer tilt — motion values + springs, no React state, no re-renders.
   const ref = useRef(null);
@@ -141,13 +148,14 @@ export function UcMemberCard({ member, index = 0, tilt = false, priority = false
                   <span className="truncate">UC: {place}</span>
                 </li>
               )}
-              {place && second && <li aria-hidden="true" className="hidden h-4 w-px bg-[#D9CFA8] sm:block" />}
-              {second && (
-                <li className="flex min-w-0 items-center gap-1.5">
-                  <second.icon size={15} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#0B6B4F]" />
-                  <span className="truncate">{second.text}</span>
+              {details.map((d, k) => (
+                <li key={d.label} className="flex min-w-0 items-center gap-1.5">
+                  {(place || k > 0) && <span aria-hidden="true" className="mr-2.5 hidden h-4 w-px bg-[#D9CFA8] sm:block" />}
+                  <d.icon size={15} aria-hidden="true" className="tnr-ucm-icon shrink-0 text-[#0B6B4F]" />
+                  <span className="sr-only">{d.label}: </span>
+                  <span className="truncate">{d.text}</span>
                 </li>
-              )}
+              ))}
             </ul>
           </div>
 
@@ -203,7 +211,7 @@ function Heading() {
       <div className="overflow-hidden">
         <motion.h2 id="ucm-heading" variants={{ hidden: { opacity: 0, y: '60%' }, show: { opacity: 1, y: 0, transition: { duration: 0.75, ease: EASE, delay: 0.1 } } }}
           className="mt-3 text-[30px] font-black leading-tight text-[#0A2E22] sm:text-[44px]">
-          Meet Our UC Members
+          Meet Our UC Coordinators
         </motion.h2>
       </div>
       <motion.p variants={rise(0.28)} className="mx-auto mt-3 max-w-2xl text-[14px] leading-relaxed text-[#4E5A54] sm:text-[16px]">
@@ -220,7 +228,7 @@ function ViewAll({ href, count }) {
       <motion.a href={href} whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}
         className="tnr-ucm-all group inline-flex items-center gap-3 rounded-full px-7 py-3.5 text-[15px] font-extrabold text-white">
         <Users size={18} aria-hidden="true" className="text-[#E8C976]" />
-        View All UC Members{count ? <span className="rounded-full bg-white/15 px-2 py-0.5 text-[12px]">{count}</span> : null}
+        View All UC Coordinators{count ? <span className="rounded-full bg-white/15 px-2 py-0.5 text-[12px]">{count}</span> : null}
         <ArrowRight size={17} strokeWidth={2.6} aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-1" />
       </motion.a>
       <span aria-hidden="true" className="hidden h-px w-24 bg-gradient-to-r from-[#C9A227]/70 to-transparent sm:block" />
@@ -251,7 +259,7 @@ export default function UcMembersShowcase({ members, loading, viewAllHref = '/ab
 
         <div className="relative mt-10"
           role={paged ? 'region' : undefined} aria-roledescription={paged ? 'carousel' : undefined}
-          aria-label={paged ? `UC Members, page ${page + 1} of ${pages}` : undefined}
+          aria-label={paged ? `UC Coordinators, page ${page + 1} of ${pages}` : undefined}
           tabIndex={paged ? 0 : undefined}
           onKeyDown={paged ? (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } } : undefined}>
           {paged ? (
@@ -271,7 +279,7 @@ export default function UcMembersShowcase({ members, loading, viewAllHref = '/ab
 
         {paged && (
           <div className="mt-7 flex items-center justify-center gap-3">
-            <button type="button" onClick={() => go(-1)} disabled={page === 0} aria-label="Previous UC members"
+            <button type="button" onClick={() => go(-1)} disabled={page === 0} aria-label="Previous UC coordinators"
               className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronLeft size={20} aria-hidden="true" /></button>
             <div className="flex items-center gap-2" role="tablist" aria-label="Pages">
               {Array.from({ length: pages }, (_, i) => (
@@ -279,7 +287,7 @@ export default function UcMembersShowcase({ members, loading, viewAllHref = '/ab
                   className={`h-2.5 rounded-full transition-all duration-300 ${i === page ? 'w-7 bg-[#0B6B4F]' : 'w-2.5 bg-[#0B6B4F]/25 hover:bg-[#0B6B4F]/45'}`} />
               ))}
             </div>
-            <button type="button" onClick={() => go(1)} disabled={page >= pages - 1} aria-label="Next UC members"
+            <button type="button" onClick={() => go(1)} disabled={page >= pages - 1} aria-label="Next UC coordinators"
               className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronRight size={20} aria-hidden="true" /></button>
           </div>
         )}
