@@ -1,8 +1,8 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
-import { ArrowRight, Briefcase, ChevronLeft, ChevronRight, GraduationCap, IdCard, MapPin, Users } from 'lucide-react';
+import { motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { ArrowRight, Briefcase, GraduationCap, IdCard, MapPin, Users } from 'lucide-react';
 import VerifiedBadge from '@/components/ui/VerifiedBadge';
 import { executiveHref } from '@/components/site/ExecutiveCard';
 import { academicTitle } from '@/lib/membership/options';
@@ -22,32 +22,15 @@ import { academicTitle } from '@/lib/membership/options';
  *   - hover (mouse only): lift 7px, scale 1.015, deeper shadow, gold border,
  *     and a ≤2.5° tilt that follows the pointer — written to motion values,
  *     so moving the mouse never re-renders React;
- *   - touch devices: no tilt, no hover-only effects; reveal, swipe and press
+ *   - touch devices: no tilt, no hover-only effects; reveal and press
  *     animations remain;
  *   - prefers-reduced-motion: MotionProvider (reducedMotion="user") strips the
  *     transforms and the CSS keyframes are switched off in globals.css.
  *
- * Home page: 2 cards per page on desktop, 1 on mobile/tablet; previous/next,
- * swipe and arrow keys move between pages. No autoplay.
+ * Every coordinator is shown — no slider: 2 cards per row on desktop
+ * (≥1024px), 1 per row on mobile and tablet.
  */
 
-/* Cards per page on the home page: 2 side by side on desktop, 1 on mobile and
-   tablet. The /about/uc-members directory still lists everyone in a grid. */
-const DESKTOP_MQ = '(min-width: 1024px)';
-function usePerPage() {
-  const read = () => (typeof window !== 'undefined' && window.matchMedia?.(DESKTOP_MQ).matches ? 2 : 1);
-  const [n, setN] = useState(read);
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia(DESKTOP_MQ);
-    const set = () => setN(mq.matches ? 2 : 1);
-    set();
-    mq.addEventListener?.('change', set);
-    return () => mq.removeEventListener?.('change', set);
-  }, []);
-  return n;
-}
-const MAX_DOTS = 8;                    // more pages than this → "3 / 12" counter instead of dots
 const C = { deep: '#063D2B', green: '#0B6B4F', gold: '#C9A227', goldLt: '#E8C976', ink: '#15231D' };
 const EASE = [0.22, 1, 0.36, 1];
 const FOCUS_DEFAULT = '50% 20%';      // same face-safe crop as LeadershipCard
@@ -136,7 +119,9 @@ function Portrait({ member, priority }) {
 
 export function UcMemberCard({ member, index = 0, tilt = false, priority = false }) {
   const href = executiveHref(member);
-  const place = String(member.affiliation || member.organisation || '').trim();
+  /* Stored as "UC Mendi" or "Mendi"; the card adds its own "UC:" label, so a
+     leading "UC" is dropped here to avoid "UC: UC MENDI". */
+  const place = String(member.affiliation || member.organisation || '').trim().replace(/^u\.?\s*c\.?(?:\s*[:\-–]\s*|\s+)/i, '').trim();
   /* The office is Union Council COORDINATOR. Older rows were saved with the
      roster's name ("Union Council Member"); that wording is replaced by the
      office title, while any other designation an admin typed is kept. */
@@ -308,30 +293,12 @@ function ViewAll({ href, count }) {
   );
 }
 
-/** The home-page section. Renders nothing while loading or when nobody is
- *  appointed — the same rule the old section followed. */
+/** The home-page section: every UC coordinator, 2 per row on desktop and 1
+ *  per row on mobile, each card revealed one by one. Renders nothing while
+ *  loading or when nobody is appointed — the same rule the old section followed. */
 export default function UcMembersShowcase({ members, loading, viewAllHref = '/about/uc-members' }) {
   const list = useMemo(() => members || [], [members]);
-  const perPage = usePerPage();
-  const pages = Math.max(1, Math.ceil(list.length / perPage));
-  const [[page, dir], setPage] = useState([0, 0]);
-  const go = useCallback((d) => setPage(([p]) => [Math.min(pages - 1, Math.max(0, p + d)), d]), [pages]);
-  const jump = (i) => setPage(([p]) => [i, i > p ? 1 : -1]);
-  const reduce = useReducedMotion();
-
-  // Switching between desktop and mobile keeps the same first card in view.
-  const prevPer = useRef(perPage);
-  useEffect(() => {
-    if (prevPer.current === perPage) return;
-    const old = prevPer.current;
-    prevPer.current = perPage;
-    setPage(([p]) => [Math.min(pages - 1, Math.floor((p * old) / perPage)), 0]);
-  }, [perPage, pages]);
-
   if (loading || !list.length) return null;
-  const current = Math.min(page, pages - 1);
-  const shown = list.slice(current * perPage, current * perPage + perPage);
-  const paged = pages > 1;
 
   return (
     <section aria-labelledby="ucm-heading" className="tnr-ucm-section relative w-full overflow-hidden pb-16 pt-4">
@@ -339,48 +306,9 @@ export default function UcMembersShowcase({ members, loading, viewAllHref = '/ab
       <span aria-hidden="true" className="pointer-events-none absolute -right-24 top-24 h-72 w-72 rounded-full bg-[#0B6B4F]/10 blur-3xl" />
       <div className="relative mx-auto max-w-[1400px] px-4">
         <Heading />
-
-        <div className="relative mt-10"
-          role={paged ? 'region' : undefined} aria-roledescription={paged ? 'carousel' : undefined}
-          aria-label={paged ? `UC Coordinators, page ${current + 1} of ${pages}` : undefined}
-          tabIndex={paged ? 0 : undefined}
-          onKeyDown={paged ? (e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } } : undefined}>
-          {paged ? (
-            <AnimatePresence mode="wait" custom={dir} initial={false}>
-              <motion.div key={`${perPage}-${current}`} custom={dir}
-                initial={reduce ? { opacity: 0 } : { opacity: 0, x: dir * 60 }}
-                animate={{ opacity: 1, x: 0, transition: { duration: 0.45, ease: EASE } }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, x: dir * -60, transition: { duration: 0.25, ease: EASE } }}
-                drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.18}
-                onDragEnd={(_, info) => { if (info.offset.x < -70) go(1); else if (info.offset.x > 70) go(-1); }}
-                className="touch-pan-y">
-                <UcMembersGrid members={shown} />
-              </motion.div>
-            </AnimatePresence>
-          ) : <UcMembersGrid members={shown} />}
+        <div className="relative mt-10">
+          <UcMembersGrid members={list} />
         </div>
-
-        {paged && (
-          <div className="mt-7 flex items-center justify-center gap-3">
-            <button type="button" onClick={() => go(-1)} disabled={current === 0} aria-label="Previous UC coordinators"
-              className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronLeft size={20} aria-hidden="true" /></button>
-            {pages <= MAX_DOTS ? (
-              <div className="flex items-center gap-2" role="tablist" aria-label="Pages">
-                {Array.from({ length: pages }, (_, i) => (
-                  <button key={i} type="button" role="tab" aria-selected={i === current} aria-label={`Page ${i + 1}`} onClick={() => jump(i)}
-                    className={`h-2.5 rounded-full transition-all duration-300 ${i === current ? 'w-7 bg-[#0B6B4F]' : 'w-2.5 bg-[#0B6B4F]/25 hover:bg-[#0B6B4F]/45'}`} />
-                ))}
-              </div>
-            ) : (
-              <span className="min-w-[64px] text-center text-[14px] font-extrabold tabular-nums text-[#063D2B]" aria-live="polite">
-                {current + 1} <span className="font-semibold text-[#0B6B4F]/60">/ {pages}</span>
-              </span>
-            )}
-            <button type="button" onClick={() => go(1)} disabled={current >= pages - 1} aria-label="Next UC coordinators"
-              className="tnr-ucm-nav grid h-11 w-11 place-items-center rounded-full disabled:opacity-40"><ChevronRight size={20} aria-hidden="true" /></button>
-          </div>
-        )}
-
         {viewAllHref && <ViewAll href={viewAllHref} count={list.length} />}
       </div>
     </section>
