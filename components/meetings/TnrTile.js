@@ -37,7 +37,7 @@ export default function TnrTile() {
   const hand = !!p.attributes?.hand;
 
   return (
-    <div className="group relative h-full w-full overflow-hidden rounded-2xl transition-all duration-300"
+    <div className="group relative h-full w-full min-h-0 min-w-0 overflow-hidden rounded-2xl transition-all duration-300"
       style={{
         background: 'linear-gradient(155deg,#0C5540,#083527)',
         // The speaking ring is the single most useful signal in a grid of
@@ -49,7 +49,7 @@ export default function TnrTile() {
 
       {live ? (
         <VideoTrack trackRef={trackRef}
-          className="h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
           // A shared screen is content, not a face: letterbox it rather than
           // cropping the edges off a slide.
           style={isScreen ? { objectFit: 'contain', background: '#04211A' } : undefined} />

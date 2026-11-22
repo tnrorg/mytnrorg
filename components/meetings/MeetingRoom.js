@@ -127,7 +127,7 @@ export default function MeetingRoom({ id, data }) {
   );
 
   return (
-    <div className="flex h-[100dvh] flex-col" data-lk-theme="default"
+    <div className="flex h-[100dvh] w-full max-w-[100vw] flex-col overflow-hidden" data-lk-theme="default"
       style={{
         background: SURFACE.bg,
         /* LiveKit's own tokens. The only LiveKit-rendered chrome left is the
@@ -150,7 +150,7 @@ export default function MeetingRoom({ id, data }) {
         audio={false}
         options={AUDIO_OPTIONS}
         onDisconnected={() => leave('disconnected')}
-        className="flex min-h-0 flex-1 flex-col">
+        className="flex min-h-0 min-w-0 w-full flex-1 flex-col">
         <RoomShell id={id} data={data} onLeave={() => leave('left')} />
       </LiveKitRoom>
     </div>
@@ -211,15 +211,19 @@ function RoomShell({ id, data, onLeave }) {
       {/* The host's nudge lands here, on the participant's own screen. */}
       <UnmuteRequest onError={setMediaError} />
 
-      <div className="relative flex min-h-0 flex-1">
+      {/* min-w-0 down this whole chain matters on phones: a flex child's
+          default minimum width is its content, and a shared screen's <video>
+          reports its native width (1920px). Without it the stage stretched
+          the page sideways and the meeting had to be scrolled to be seen. */}
+      <div className="relative flex min-h-0 min-w-0 flex-1">
         {/* THE STAGE is the one dark surface: a deep radial wash, because
             video and faces sit far better on it than on white, and a rounded
             card so it reads as a distinct object rather than a filled area. */}
         {/* On a phone a side panel takes the whole width, so the stage is
             hidden while one is open rather than squeezed into the strip left
             over. From `md` up both fit and the stage stays. */}
-        <div className={`min-h-0 flex-1 p-2 sm:p-3 ${panel ? 'hidden md:block' : ''}`}>
-          <div className="h-full overflow-hidden rounded-2xl p-2"
+        <div className={`min-h-0 min-w-0 flex-1 p-1.5 sm:p-3 ${panel ? 'hidden md:block' : ''}`}>
+          <div className="h-full min-w-0 overflow-hidden rounded-2xl p-1.5 sm:p-2"
             style={{
               background: `radial-gradient(1200px 600px at 50% -10%, #0B5540 0%, ${C.deep} 55%, #041E16 100%)`,
               boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.06)',
@@ -373,7 +377,7 @@ function Presentation({ screens, cams }) {
 
   return (
     <div ref={boxRef}
-      className="flex h-full flex-col gap-2 md:flex-row"
+      className="flex h-full min-h-0 min-w-0 flex-col gap-2 md:flex-row"
       style={{ background: full ? '#04211A' : undefined, padding: full ? '.5rem' : undefined }}>
 
       {/* ── The audience ──
@@ -385,7 +389,7 @@ function Presentation({ screens, cams }) {
         md:flex-col md:overflow-x-hidden md:overflow-y-auto md:pb-0 lg:w-[208px]"
         aria-label="Participants">
         {rail.map(t => (
-          <div key={trackKey(t)} className="aspect-video w-[124px] shrink-0 md:w-full">
+          <div key={trackKey(t)} className="aspect-video w-[112px] shrink-0 sm:w-[124px] md:w-full">
             {/* GridLayout normally supplies this context to each child. Here we
                 place tiles ourselves, so we provide it ourselves — TnrTile is
                 otherwise identical to the one in the grid. */}
@@ -398,7 +402,7 @@ function Presentation({ screens, cams }) {
 
       {/* ── The shared screen ── */}
       <div className="group relative order-1 min-h-0 min-w-0 flex-1 md:order-2">
-        <div className={`grid h-full min-h-0 gap-2 ${screens.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        <div className={`grid h-full min-h-0 min-w-0 gap-2 [grid-template-rows:minmax(0,1fr)] ${screens.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
           {screens.map(t => (
             <div key={trackKey(t)} className="min-h-0 min-w-0">
               <TrackRefContext.Provider value={t}>
@@ -1074,14 +1078,16 @@ function TopBar({ id, meeting, isHost, isOwner, connection, count, panel, setPan
 
   return (
     <>
-      <header className="flex flex-wrap items-center gap-2 border-b px-3.5 py-2.5"
+      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:px-3.5 sm:py-2.5"
         style={{ background: SURFACE.bg, borderColor: SURFACE.line }}>
         {/* A small green rule as the mark — a full logo in a meeting header
             competes with the faces, which are the point of the screen. */}
         <span aria-hidden="true" className="h-7 w-1 shrink-0 rounded-full"
           style={{ background: `linear-gradient(${C.green}, ${C.gold})` }} />
 
-        <div className="min-w-0 flex-1">
+        {/* On a phone the title gets its own line and the buttons wrap below
+            it, instead of squeezing the title to a few letters. */}
+        <div className="min-w-0 flex-1 basis-[calc(100%-20px)] sm:basis-0">
           <div className="truncate text-[13.5px] font-black" style={{ color: C.deep }}>
             {meeting?.title}
           </div>
