@@ -1,5 +1,6 @@
 import { ENTRIES, SUGGESTIONS } from '@/lib/ai/knowledge';
 import { getMembershipStats } from '@/lib/membershipStats';
+import { manualMemberTotal } from '@/lib/homeStatsServer';
 import { ok, fail, readJson } from '@/lib/api';
 import { aiConfigured } from '@/lib/ai/provider';
 import { answer as aiAnswer, trimHistory, MAX_QUESTION_CHARS } from '@/lib/ai/tnrChat';
@@ -77,10 +78,12 @@ export async function POST(req) {
           source: 'Live membership records',
         });
       }
+      // Same headline figure as the home page while it is entered by hand.
+      const shown = (await manualMemberTotal()) ?? s.total;
       const top = s.top5.slice(0, 3).map(r => `${r.area} (${r.members})`).join(', ');
       return ok({
         answer:
-          `TNR currently has ${s.total} active member${s.total === 1 ? '' : 's'} across ` +
+          `TNR currently has ${shown} active member${shown === 1 ? '' : 's'} across ` +
           `${s.totalAreas} village${s.totalAreas === 1 ? '' : 's'} and areas of Roundu.` +
           (top ? `\n\nThe areas with the most members are ${top}.` : ''),
         links: [['Members Analytics', '/members'], ['Roundu Statistics', '/statistics']],

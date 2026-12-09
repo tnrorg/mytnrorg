@@ -2,7 +2,7 @@ import { supabaseAdmin } from '@/lib/supabaseServer';
 import { ok, fail } from '@/lib/api';
 import { ACTIVE_STATUSES } from '@/lib/membershipStats';
 import { areaKey, preferredSpelling, canonicalAreaNames } from '@/lib/membership/areaName';
-import { HOME_STATS_KEY, cleanHomeStats } from '@/lib/homeStats';
+import { manualMemberTotal } from '@/lib/homeStatsServer';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -79,7 +79,7 @@ export async function GET() {
        statistics pages show that same figure so they agree with the home
        page. `total` stays the number of records actually on file: every
        breakdown and percentage below is worked out from those records. */
-    const displayTotal = await manualMembers(sb);
+    const displayTotal = await manualMemberTotal();
 
     return ok({
       total,
@@ -106,18 +106,5 @@ export async function GET() {
     });
   } catch (e) {
     return fail('STATS_FAILED', 500, { message: e.message });
-  }
-}
-
-/** The hand-entered member figure, or null when the bar is on automatic. */
-async function manualMembers(sb) {
-  try {
-    const { data } = await sb.from('membership_settings')
-      .select('value').eq('key', HOME_STATS_KEY).maybeSingle();
-    const s = cleanHomeStats(data?.value);
-    if (s.mode !== 'manual') return null;
-    return Number.isFinite(s.values.members) ? s.values.members : null;
-  } catch {
-    return null;
   }
 }

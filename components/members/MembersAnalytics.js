@@ -84,6 +84,9 @@ export default function MembersAnalytics() {
   </div>;
   if (!s) return <Skeleton />;
 
+  // Headline figure: the admin's hand-entered total when there is one.
+  const shown = s.displayTotal ?? s.total;
+
   if (s.total === 0) return <div className={card + ' text-center py-14'}>
     <div className="text-4xl">📊</div>
     <h3 style={{ ...mont, color: C.deep }} className="mt-3 font-extrabold">No active members yet</h3>
@@ -110,7 +113,7 @@ export default function MembersAnalytics() {
             <svg width="40" height="40" viewBox="0 0 24 24" fill={C.green} className="shrink-0">
               <path d="M16 11a4 4 0 100-8 4 4 0 000 8zm-8 0a3 3 0 100-6 3 3 0 000 6zm0 2c-2.7 0-8 1.34-8 4v3h9v-3c0-1.1.44-2.07 1.16-2.84A13.6 13.6 0 008 13zm8 0c-3 0-9 1.5-9 4.5V21h18v-3.5c0-3-6-4.5-9-4.5z" />
             </svg>
-            <div className="text-5xl font-black leading-none" style={{ color: C.deep }}>{s.total}</div>
+            <div className="text-5xl font-black leading-none" style={{ color: C.deep }}>{shown}</div>
           </div>
           <div className="mt-1 text-[11px] font-bold tracking-widest uppercase text-gray-400">Members</div>
           <div className="mt-4 pt-4 border-t border-gray-100 text-sm italic text-gray-600 leading-snug">
@@ -157,7 +160,7 @@ export default function MembersAnalytics() {
           <div className="absolute inset-0 grid place-items-center pointer-events-none">
             <div className="text-center">
               <div className="text-4xl font-black leading-none" style={{ color: C.deep }}>
-                {active === null ? s.total : s.segments[active].members}
+                {active === null ? shown : s.segments[active].members}
               </div>
               <div className="text-[10px] font-black tracking-[.16em] uppercase mt-1"
                 style={{ color: active === null ? '#9CA3AF' : C.gold }}>
@@ -168,6 +171,13 @@ export default function MembersAnalytics() {
         </div>
         <Legend segments={s.segments} colors={colors} active={active} onHover={setActive} />
         <p className="mt-3 text-center text-[10px] text-gray-400">Tap or hover a segment for details</p>
+        {/* The headline figure can be entered by hand while records are being
+            rebuilt; the slices are always the records on file, so say which. */}
+        {s.manualTotal && (
+          <p className="mt-1 text-center text-[10px] text-gray-400">
+            Village figures cover the {s.total} member records currently on file.
+          </p>
+        )}
 
         {/* Text equivalent of the donut. Charts are unreadable to screen
             readers, so the same figures are exposed as a real table. */}
@@ -240,7 +250,7 @@ export default function MembersAnalytics() {
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {[
         [s.totalAreas, 'Villages / Areas Represented', C.green],
-        [s.total, 'Total Active Members', '#137F5D'],
+        [shown, 'Total Active Members', '#137F5D'],
         [s.community?.unionCouncils ?? '—', 'Union Councils', C.deep],
         [s.community?.professionals ?? '—', 'Professionals', C.gold],
       ].map(([v, l, col]) => (
