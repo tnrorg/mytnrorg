@@ -25,7 +25,7 @@ export default function ExecutiveMemberPage(props) {
 
   return (
     <DocPage eyebrow="Central Executive Committee" title={m.designation} lead={m.summary}
-      source="TNR Governance Handbook — Constitution Article VII, and Chapter 4.">
+      source="TNR Governance Handbook — Constitution Article VIII, and Chapter 4.">
 
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-7 mb-10">
         <ExecutivePhoto member={m} size="large" />

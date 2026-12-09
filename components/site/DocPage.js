@@ -52,6 +52,7 @@ export default function DocPage({ eyebrow, title, lead, children, source, toc })
           <span className="font-bold" style={{ color: C.deep }}>Source: </span>
           {source || `${HANDBOOK.title}, ${HANDBOOK.version} — approved ${HANDBOOK.approved} by the ${HANDBOOK.approvedBy}.`}
           {' '}Where any inconsistency arises between governance documents, the Constitution shall prevail.
+          {' '}<a href={HANDBOOK.pdf} className="font-bold underline" style={{ color: C.green }}>Download the Governance Handbook (PDF)</a>
         </div>
       </div>}
 

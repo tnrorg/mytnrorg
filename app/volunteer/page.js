@@ -8,7 +8,7 @@ import { useMemberSession } from '@/components/site/memberSession';
 /* Volunteer With TNR — the open volunteer roles an admin has published
    (Admin → Volunteering), and the way in: members apply from the Member
    Portal; everyone else becomes a member first. */
-const VOLUNTEER_CLAUSE = CONSTITUTION.find(a => a.article === 'Article III')?.clauses.find(([n]) => n === '2.3.3');
+const VOLUNTEER_CLAUSE = CONSTITUTION.find(a => a.article === 'Article III')?.clauses.find(([, t]) => t.startsWith('Volunteers.'));
 const PORTAL = '/member/volunteer';
 
 export default function VolunteerPage() {
@@ -24,7 +24,7 @@ export default function VolunteerPage() {
     <DocPage eyebrow="Membership" title="Volunteer With TNR"
       lead="Give your time and skills to youth and community work across Roundu." source={false}>
       <Section>
-        {VOLUNTEER_CLAUSE && <P>Every member of TNR who does not hold an elected or appointed position serves as a Volunteer of TNR (Constitution, Clause {VOLUNTEER_CLAUSE[0]}). The roles below are open now; members apply from the Member Portal.</P>}
+        {VOLUNTEER_CLAUSE && <P>Members who do not hold an elected or appointed position serve as Volunteers of TNR (Constitution, Clause {VOLUNTEER_CLAUSE[0]}). The roles below are open now; members apply from the Member Portal.</P>}
         <div className="flex flex-wrap gap-3">
           <a href={applyHref} className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-[14px] font-bold text-white" style={{ background: C.green }}>
             {me ? 'Apply in the Member Portal' : 'Members: sign in to apply'} <ArrowRight size={16} aria-hidden="true" />

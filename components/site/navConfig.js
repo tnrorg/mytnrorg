@@ -48,7 +48,7 @@ export const NAV = [
     live('University Ambassadors', '/about/university-ambassadors'),
     live('Apply for an Executive Position', '/cec/apply'),
     live('Office Bearers', '/about/office-bearers'),
-    live('Election Committee', '/about/election-committee'),
+    live('Election Commission', '/about/election-committee'),
     live('Previous Leadership', '/about/previous-leadership'),
     live("President's Message", '/about/presidents-message'),
   ]},

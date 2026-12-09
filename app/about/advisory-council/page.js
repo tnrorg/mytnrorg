@@ -3,17 +3,17 @@ import CouncilDirectory from '@/components/council/CouncilDirectory';
 import DocPage, { Section, P, TickList, Callout, C } from '@/components/site/DocPage';
 import Breakout from '@/components/site/Breakout';
 import { COUNCIL_TAGLINE, COUNCIL_MISSION } from '@/content/advisoryCouncil';
-import { ADC_INTRO, ADC_CRITERIA, ADC_DUTIES, ADC_FACTS, EGC } from '@/content/aboutTnr';
+import { ADC_INTRO, ADC_CRITERIA, ADC_DUTIES, ADC_FACTS, ADC_OVERSIGHT, EGC } from '@/content/aboutTnr';
 
 export default function AdvisoryCouncilPage() {
   return (
     <DocPage eyebrow="Governance" title="Advisory Council"
       lead="The strategic advisory and oversight body of TNR."
-      source="TNR Governance Handbook — Constitution Article V and Article VI, and Chapter 4, Clause 4.1.">
+      source="TNR Governance Handbook — Constitution Article V and Article VI, and Chapter 4, Section 4.1.">
 
       <Section title="Role"><P>{ADC_INTRO}</P></Section>
 
-      <Section title="Interim Advisory Council" kicker={COUNCIL_TAGLINE}>
+      <Section title="Advisory Council Members" kicker={COUNCIL_TAGLINE}>
         {/* Out of the reading column — see components/site/Breakout.js. */}
         <Breakout><CouncilDirectory /></Breakout>
         <div className="mt-6"><Callout label="Our Collective Mission">{COUNCIL_MISSION}</Callout></div>
@@ -36,7 +36,7 @@ export default function AdvisoryCouncilPage() {
       </Section>
 
       <Section title="Eligibility Criteria">
-        <P>Advisory Council members must:</P>
+        <P>Every member of the ADC must:</P>
         <TickList items={ADC_CRITERIA} />
       </Section>
 
@@ -45,9 +45,7 @@ export default function AdvisoryCouncilPage() {
       </Section>
 
       <Callout label="Oversight and Accountability">
-        The Advisory Council shall exercise oversight over all office-bearers and committees of the
-        Organisation, including the CEC and the UCC. No office bearer shall be exempt from
-        accountability under the Constitution.
+        {ADC_OVERSIGHT}
       </Callout>
     </DocPage>
   );

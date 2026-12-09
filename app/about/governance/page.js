@@ -1,6 +1,6 @@
 'use client';
 import DocPage, { Section, P, TickList, C, sectionId } from '@/components/site/DocPage';
-import { GOVERNANCE_INTRO, GOVERNANCE_TIERS, REPORTING_LINES, GOVERNING_DOCUMENTS } from '@/content/aboutTnr';
+import { GOVERNANCE_INTRO, GOVERNANCE_TIERS, REPORTING_INTRO, REPORTING_LINES, GOVERNING_DOCUMENTS, GOVERNING_PRECEDENCE } from '@/content/aboutTnr';
 
 export default function GovernancePage() {
   const toc = [
@@ -32,12 +32,12 @@ export default function GovernancePage() {
       </Section>
 
       <Section title="Reporting Lines and Coordination Framework">
-        <P>The governance framework of TNR shall operate through a structured system of reporting, coordination, and institutional oversight.</P>
+        <P>{REPORTING_INTRO}</P>
         <TickList items={REPORTING_LINES} />
       </Section>
 
       <Section title="Governing Documents">
-        <P>The following documents form part of the governance framework of TNR. In the event of inconsistency, the Constitution shall prevail.</P>
+        <P>The following shall form the governance framework of TNR. {GOVERNING_PRECEDENCE}</P>
         <TickList items={GOVERNING_DOCUMENTS} />
       </Section>
     </DocPage>

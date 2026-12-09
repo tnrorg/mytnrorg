@@ -13,7 +13,7 @@ export default function CouncilMemberPage(props) {
   if (!m) {
     return (
       <DocPage eyebrow="Advisory Council" title="Member not found"
-        lead="This profile is not available." source="Interim Advisory Council, Tehreek-e-Nojawanan Roundu.">
+        lead="This profile is not available." source="Advisory Council, Tehreek-e-Nojawanan Roundu.">
         <a href="/about/advisory-council" className="font-bold" style={{ color: C.green }}>← Back to the Advisory Council</a>
       </DocPage>
     );
@@ -22,9 +22,9 @@ export default function CouncilMemberPage(props) {
   const others = advisory.filter(x => x.slug !== m.slug);
 
   return (
-    <DocPage eyebrow="Interim Advisory Council" title={m.name}
+    <DocPage eyebrow="Advisory Council" title={m.name}
       lead={[m.degree, m.field && `(${m.field})`].filter(Boolean).join(' ')}
-      source="Interim Advisory Council, Tehreek-e-Nojawanan Roundu.">
+      source="Advisory Council, Tehreek-e-Nojawanan Roundu.">
 
       <div className="flex flex-col sm:flex-row gap-7 mb-10">
         <CouncilPhoto member={m} size="large" />
@@ -50,7 +50,7 @@ export default function CouncilMemberPage(props) {
 
       <Section title="Role on the Council">
         <P>
-          As a member of the Interim Advisory Council, {m.name} contributes to the strategic guidance
+          As a member of the Advisory Council, {m.name} contributes to the strategic guidance
           and oversight of Tehreek-e-Nojawanan Roundu — providing mentorship, safeguarding the
           integrity and continuity of the organisation, and promoting merit-based leadership.
         </P>

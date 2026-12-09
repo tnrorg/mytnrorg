@@ -97,6 +97,15 @@ const nextConfig = {
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
   },
 
+  /* The Governance Handbook used to be published under its Version 1 file
+     name. Anyone holding that link is sent to the current edition. */
+  async redirects() {
+    return [
+      { source: '/TNR%20Governance%20Handbook_V.01.pdf', destination: '/TNR-Governance-Handbook.pdf', permanent: false },
+      { source: '/TNR Governance Handbook_V.01.pdf', destination: '/TNR-Governance-Handbook.pdf', permanent: false },
+    ];
+  },
+
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },

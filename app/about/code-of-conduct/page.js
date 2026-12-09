@@ -1,55 +1,59 @@
 'use client';
-import DocPage, { Section, P, TickList, Callout, C, sectionId } from '@/components/site/DocPage';
-import { CONDUCT_APPLICABILITY, CONDUCT_STANDARDS, CONFLICT_OF_INTEREST, DISCIPLINARY_MEASURES, DISCIPLINARY_NOTES } from '@/content/aboutTnr';
+import DocPage, { Section, P, Callout, C } from '@/components/site/DocPage';
+import { CODE_OF_CONDUCT, CONDUCT_PREAMBLE, CONDUCT_APPLICABILITY, DISCIPLINARY_MEASURES, HANDBOOK } from '@/content/aboutTnr';
+
+/* The Code of Conduct, in full.
+ *
+ * Version 1 of the Handbook had a one-page Code, and this page summarised it.
+ * Version 2.1 has fifteen articles covering harassment, safeguarding, privacy,
+ * financial integrity, reporting, procedure and appeals, so the page now shows
+ * the text itself, article by article, exactly as the Constitution page does.
+ * The four Schedules are forms and are in the PDF. */
+const slug = (a) => `section-${a.section.replace('.', '-')}`;
 
 export default function CodeOfConductPage() {
   const toc = [
-    { id: sectionId('General Applicability'), title: 'General Applicability' },
-    { id: sectionId('Standards of Conduct'), title: 'Standards of Conduct' },
-    { id: sectionId('Conflict of Interest'), title: 'Conflict of Interest' },
-    { id: sectionId('Disciplinary Action'), title: 'Disciplinary Action' },
+    { id: 'applicability', title: 'Who It Applies To' },
+    ...CODE_OF_CONDUCT.map(a => ({ id: slug(a), kicker: a.article, title: a.title })),
   ];
 
   return (
     <DocPage toc={toc} eyebrow="Ethics & Conduct" title="Code of Conduct"
-      lead="The standards of conduct expected of every member of TNR."
+      lead="The standards of conduct expected of every person associated with TNR, and how breaches are reported and decided."
       source="TNR Governance Handbook, Part IV — Ethics & Conduct, Chapter 5.">
 
-      <Section title="General Applicability"><P>{CONDUCT_APPLICABILITY}</P></Section>
+      <Section><P>{CONDUCT_PREAMBLE}</P></Section>
 
-      <Section title="Standards of Conduct">
-        <div className="space-y-4">
-          {CONDUCT_STANDARDS.map(([title, body], i) => (
-            <div key={title} className="rounded-2xl border border-gray-200 p-5">
-              <div className="flex items-start gap-3">
-                <span className="shrink-0 w-7 h-7 rounded-lg grid place-items-center text-[12px] font-black text-white"
-                  style={{ background: C.green }}>{i + 1}</span>
-                <div>
-                  <h3 className="font-black text-[15px] mb-1.5" style={{ color: C.deep }}>{title}</h3>
-                  <p className="text-[14px] leading-[1.8] text-gray-700">{body}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Conflict of Interest"><TickList items={CONFLICT_OF_INTEREST} /></Section>
-
-      <Section title="Disciplinary Action">
-        <P>Where a violation of this Code is established, the EGC may impose one or more of the following measures:</P>
-        <div className="flex flex-wrap gap-2 mb-5">
+      <Section title="Who It Applies To" id="applicability">
+        <P>{CONDUCT_APPLICABILITY}</P>
+        <p className="mb-3 text-[14px] font-semibold text-gray-700">Where a violation is established, the EGC may impose one or more of these measures:</p>
+        <div className="flex flex-wrap gap-2">
           {DISCIPLINARY_MEASURES.map(m => (
-            <span key={m} className="text-[13px] font-semibold px-3 py-2 rounded-xl border border-gray-200"
+            <span key={m} className="rounded-xl border border-gray-200 px-3 py-2 text-[13px] font-semibold"
               style={{ color: C.deep }}>{m}</span>
           ))}
         </div>
-        <TickList items={DISCIPLINARY_NOTES} />
       </Section>
 
-      <Callout label="Amendments and Review">
-        This Code of Conduct may be reviewed, amended, or expanded from time to time to address evolving
-        organisational needs, governance requirements, and emerging circumstances, subject to the approval of the ADC.
+      {CODE_OF_CONDUCT.map(a => (
+        <section key={a.section} id={slug(a)} className="mb-11 scroll-mt-24">
+          <div className="mb-1 text-[11px] font-bold uppercase tracking-[.22em]" style={{ color: C.gold }}>{a.article}</div>
+          <h2 className="mb-4 text-xl font-black sm:text-2xl" style={{ color: C.deep }}>{a.title}</h2>
+          <div className="space-y-3">
+            {a.clauses.map(([no, text]) => (
+              <div key={no} className="flex gap-3">
+                <span className="w-12 shrink-0 pt-[3px] text-[12px] font-bold tabular-nums" style={{ color: C.green }}>{no}</span>
+                <p className="text-[15px] leading-[1.85] text-gray-700">{text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <Callout label="Schedules">
+        The Oath of Office (Schedule A), the Concern Reporting Form (Schedule B), the Parent or Guardian
+        Consent Form (Schedule C) and the Consent for Publication of Photographs of Women (Schedule D)
+        are in the <a href={HANDBOOK.pdf} className="font-bold underline" style={{ color: C.green }}>Governance Handbook (PDF)</a>.
       </Callout>
     </DocPage>
   );
