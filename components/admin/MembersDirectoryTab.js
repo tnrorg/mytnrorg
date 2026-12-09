@@ -7,6 +7,7 @@ import Avatar from '@/components/ui/Avatar';
 import { useAreas } from './AreaSelect';
 import { exportExcel } from './exporters';
 import { dedupeName } from '@/lib/membership/nameCase';
+import PortalAccessPanel from './PortalAccessPanel';
 
 /* Inline Union Council + village editor for one row.
  *
@@ -329,6 +330,7 @@ export default function MembersDirectoryTab({ toast }) {
 
   return (
     <div className="space-y-4">
+      <PortalAccessPanel toast={toast} />
       <div className="flex items-start gap-3 flex-wrap">
         <div className="flex-1 min-w-[220px]">
           <h2 className="text-xl font-bold text-tnr-cream">Members</h2>
