@@ -2,6 +2,7 @@ import { supabaseAdmin } from '@/lib/supabaseServer';
 import { requireMember } from '@/lib/membership/auth';
 import { ok } from '@/lib/api';
 import { loadOffices } from '@/lib/ucOfficeServer';
+import { missingOnboarding } from '@/lib/membership/onboarding';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -27,5 +28,9 @@ export async function GET(req) {
      the portal shows the UC Office and Village Office links from these. A
      failure (e.g. migration not run) simply means no office links. */
   const offices = await loadOffices(supabaseAdmin(), member.id).catch(() => ({ uc: [], vfp: null }));
-  return ok({ member: { ...(fresh || member), offices: { uc: offices.uc || [], vfp: offices.vfp || null } } });
+  /* Required details still missing from the record. The portal sends the
+     member to /member/complete-profile first when this is true. Computed from
+     the full row the guard already loaded, so it adds no query. */
+  const profile_incomplete = missingOnboarding(member).length > 0;
+  return ok({ member: { ...(fresh || member), profile_incomplete, offices: { uc: offices.uc || [], vfp: offices.vfp || null } } });
 }

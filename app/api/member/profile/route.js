@@ -103,7 +103,9 @@ export async function PATCH(req) {
       });
     }
     core.date_of_birth = dob;
-    core.age = age;
+    /* `age` is NOT written: membership_members has no such column (only the
+       application table does), and including it makes a date-of-birth
+       save fail on the rebuilt database. Age is always derived from the date of birth. */
   }
   if (Object.keys(core).length) {
     core.updated_at = new Date().toISOString();

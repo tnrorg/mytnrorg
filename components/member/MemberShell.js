@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { mGet, mPost, clearToken, getToken } from './memberApi';
 import { canReviewCecApplications, canReviewOpportunityApplications } from '@/lib/membership/roles';
+import { LATER_KEY } from '@/lib/membership/onboarding';
 
 const C = { deep: '#063D2B', green: '#0B6B4F', gold: '#D4A72C', soft: '#F3E4B3', ink: '#15231D' };
 const mont = { fontFamily: 'var(--font-mulish), Mulish, system-ui, sans-serif' };
@@ -136,7 +137,14 @@ export default function MemberShell({ active, children }) {
   const [unread, setUnread] = useState(0);
 
   const refresh = () => mGet('/api/member/me?t=' + Date.now()).then(r => {
-    if (r?.ok) { setMember(r.member); setState('ok'); }
+    if (r?.ok) {
+      /* Required details missing → complete the profile before the portal.
+         "Do this later" on that page sets LATER_KEY for this browser session. */
+      let later = false;
+      try { later = sessionStorage.getItem(LATER_KEY) === '1'; } catch { /* private mode */ }
+      if (r.member?.profile_incomplete && !later) { window.location.replace('/member/complete-profile'); return; }
+      setMember(r.member); setState('ok');
+    }
     else setState('denied');
   });
 
