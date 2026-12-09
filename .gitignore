@@ -28,3 +28,6 @@ node_modules_REMOVE_ME_run_npm_install
 
 .vercel
 .env*
+
+# Local copy of Cloudinary photos (personal data) — never commit.
+tnr media/

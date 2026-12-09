@@ -27,6 +27,7 @@ import AnnouncementsTab from '@/components/admin/AnnouncementsTab';
 import NewsTab from '@/components/admin/NewsTab';
 import InitiativesTab from '@/components/admin/InitiativesTab';
 import SitePagesTab from '@/components/admin/SitePagesTab';
+import HomeStatsTab from '@/components/admin/HomeStatsTab';
 import UcOfficeTab from '@/components/admin/UcOfficeTab';
 import VolunteeringTab from '@/components/admin/VolunteeringTab';
 import OpportunitiesTab from '@/components/admin/OpportunitiesTab';
@@ -89,6 +90,7 @@ const TOP_TABS = [
   ['news', 'News & Announcements', '📰', 'content'],
   ['initiatives', 'Initiatives', '🌱', 'content'],
   ['site-pages', 'Site Pages', '📄', 'content'],
+  ['home-stats', 'Home Statistics', '🔢', 'content'],
   ['volunteering', 'Volunteering', '🤝', 'membership'],
   ['announcements', 'Ticker Notices', '📢', 'content'],
   ['branding', 'Branding', '✉️', 'content'],
@@ -337,6 +339,7 @@ export default function Admin() {
       {view === 'news' && <NewsTab toast={toast} />}
       {view === 'initiatives' && <InitiativesTab toast={toast} />}
       {view === 'site-pages' && <SitePagesTab toast={toast} />}
+      {view === 'home-stats' && <HomeStatsTab toast={toast} />}
       {view === 'uc-office' && <UcOfficeTab toast={toast} />}
       {view === 'volunteering' && <VolunteeringTab toast={toast} />}
       {view === 'opportunities' && <OpportunitiesTab toast={toast} />}

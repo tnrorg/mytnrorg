@@ -1,5 +1,6 @@
 import { getMembershipStats } from '@/lib/membershipStats';
 import { ok, fail } from '@/lib/api';
+import { HOME_STATS_KEY, applyHomeStats } from '@/lib/homeStats';
 
 // Aggregate community counts for the homepage. No personal data, and every
 // figure is derived from the same de-duplicated active-member set the members
@@ -11,10 +12,25 @@ export const fetchCache = 'force-no-store';
 export async function GET() {
   try {
     const s = await getMembershipStats();
-    const community = { ...s.community, visits: await visitCount() };
+    const live = { ...s.community, visits: await visitCount() };
+    /* An admin can replace these with figures entered by hand while the
+       member data is being rebuilt — see lib/homeStats.js. */
+    const community = applyHomeStats(live, await manualSetting());
     return ok({ community, top5: s.top5, segments: s.segments, balanced: s.balanced });
   } catch (e) {
     return fail('STATS_FAILED', 500, { message: e.message });
+  }
+}
+
+/** The stored manual figures, or null. Any failure means "use live figures". */
+async function manualSetting() {
+  try {
+    const { supabaseAdmin } = await import('@/lib/supabaseServer');
+    const { data } = await supabaseAdmin()
+      .from('membership_settings').select('value').eq('key', HOME_STATS_KEY).maybeSingle();
+    return data?.value || null;
+  } catch {
+    return null;
   }
 }
 
