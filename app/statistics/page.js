@@ -26,7 +26,9 @@ export default function StatisticsPage() {
   return (
     <StatsShell
       title="TNR Membership in Numbers"
-      lead="Every figure on this page is calculated live from TNR membership records."
+      lead={d?.manualTotal
+        ? 'TNR membership at a glance. The breakdowns below are calculated from the member records currently on file.'
+        : 'Every figure on this page is calculated live from TNR membership records.'}
       caveat={<>
         <b>About these figures.</b> They describe TNR’s registered members — not the population
         of Roundu. For Roundu’s population see{' '}
@@ -41,7 +43,8 @@ export default function StatisticsPage() {
     >
       {d && d.total > 0 && (
         <>
-          <BigStat value={d.total} label="Active Members" />
+          <BigStat value={d.displayTotal ?? d.total} label="Active Members"
+            sub={d.manualTotal ? `The breakdowns below cover the ${d.total} member records currently on file.` : null} />
 
           {/* Where those members are. Renders nothing until there is data, so
               the page is unchanged for an empty database. */}

@@ -34,7 +34,7 @@ export default function EmploymentStatisticsPage() {
       {d && (
         <>
           <div className="grid sm:grid-cols-3 gap-5">
-            <BigStat value={d.total} label="Active Members" />
+            <BigStat value={d.displayTotal ?? d.total} label="Active Members" />
             <BigStat value={working} label="In Work or Self-Employed"
               sub={d.total ? `${Math.round((working / d.total) * 100)}% of members` : null} />
             <BigStat value={studying} label="Currently Studying"
