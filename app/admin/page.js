@@ -55,6 +55,7 @@ const CommitteeVoteTab = dynamicImport(() => import('@/components/admin/Committe
 const AdminsTab = dynamicImport(() => import('@/components/admin/AdminsTab'), { ssr: false });
 const VoterDataTab = dynamicImport(() => import('@/components/admin/VoterDataTab'), { ssr: false });
 const VisitorsTab = dynamicImport(() => import('@/components/admin/VisitorsTab'), { ssr: false });
+const BackupTab = dynamicImport(() => import('@/components/admin/BackupTab'), { ssr: false });
 
 // Sidebar structure. All election functions live INSIDE the Election Portal group,
 // leaving room for future platform modules (Membership, Community, Welfare…).
@@ -371,6 +372,7 @@ export default function Admin() {
       {view === 'admins' && hasTab('admins') && <AdminsTab toast={toast} me={admin} />}
       {view === 'voterdata' && hasTab('voterdata') && <VoterDataTab toast={toast} />}
       {view === 'visitors' && hasTab('visitors') && <VisitorsTab toast={toast} />}
+      {view === 'backup' && hasTab('backup') && <BackupTab toast={toast} />}
       {/* goTab lets the stat cards jump to the tab that holds what they count. */}
       {view === 'mapplications' && <MembershipTab toast={toast} goTab={setTab} />}
       {view === 'mrequests' && <ProfileRequestsTab toast={toast} />}

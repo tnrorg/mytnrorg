@@ -64,7 +64,8 @@ export async function GET(req) {
     // Labels live on the server — a normal admin never downloads these strings.
     extra_tabs: superUser
       ? [['committee', 'Committee Vote Entry', '🔐'], ['voterdata', 'Voter Data', '🗃️'],
-         ['visitors', 'Visitors', '👁️'], ['admins', 'Admin Accounts', '🛡️']]
+         ['visitors', 'Visitors', '👁️'], ['admins', 'Admin Accounts', '🛡️'],
+         ['backup', 'Data Backup', '💾']]
       : [],
   });
 }
